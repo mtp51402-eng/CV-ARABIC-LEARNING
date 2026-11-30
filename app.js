@@ -27,7 +27,7 @@
   function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && o.v === 1) { S = o; if (!S.prog) S.prog = {}; } } catch (e) { /* ignore */ } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
   var P = function (i) { return S.prog[i] || (S.prog[i] = { st: 0, done: false, skipped: false }); };
-  var firstOpen = function () { for (var i = 0; i < LET.length; i++) if (!(S.prog[i] && S.prog[i].done)) return i; return LET.length; };
+  var firstOpen = function () { var st = (typeof S.last === "number" && S.last >= 0 && S.last < LET.length) ? S.last : 0; for (var k = 0; k < LET.length; k++) { var i = (st + k) % LET.length; if (!(S.prog[i] && S.prog[i].done)) return i; } return LET.length; };
   var doneCount = function () { var n = 0; for (var i = 0; i < LET.length; i++) if (S.prog[i] && S.prog[i].done) n++; return n; };
   var learned = function (idx) { return ALL.slice(0, idx + 1); };
 
@@ -114,9 +114,9 @@
     clearGame(); flow = null;
     var cur = firstOpen(), dn = doneCount();
     var tiles = LET.map(function (l, i) {
-      var p = S.prog[i], done = p && p.done, open = i <= cur, now = i === cur && cur < LET.length;
-      return '<button type="button" class="tile ' + (done ? "done" : now ? "now" : open ? "open" : "lock") + '" data-act="open" data-i="' + i + '"' + (open ? "" : " disabled") + ' aria-label="' + esc(l.name) + '">' +
-        '<span class="ar">' + l.c + '</span><small>' + esc(l.name) + '</small>' + (done ? '<b class="tick">✓</b>' : !open ? '<b class="lockic">🔒</b>' : "") + "</button>";
+      var p = S.prog[i], done = p && p.done, isLast = S.last === i;
+      return '<button type="button" class="tile ' + (done ? "done" : "open") + (isLast ? " last" : "") + '" data-act="open" data-i="' + i + '" aria-label="' + esc(l.name) + (done ? " — പൂർത്തിയായി" : isLast ? " — അവസാനം കളിച്ചത്" : "") + '">' +
+        '<span class="ar">' + l.c + '</span><small>' + esc(l.name) + '</small>' + (done ? '<b class="star y">★</b>' : isLast ? '<b class="star r">★</b>' : "") + "</button>";
     }).join("");
     var pct = Math.round(dn / LET.length * 100);
     root.innerHTML =
@@ -126,7 +126,7 @@
       '<div class="prog"><div class="prog-bar"><i style="width:' + pct + '%"></i></div><span>' + dn + " / " + LET.length + " അക്ഷരങ്ങൾ</span></div>" +
       (cur < LET.length ? '<button type="button" class="btn gold big" data-act="open" data-i="' + cur + '">' + (dn ? "തുടരാം" : "തുടങ്ങാം") + " — " + esc(LET[cur].name) + " ▸</button>" : '<div class="allDone">എല്ലാ അക്ഷരങ്ങളും പഠിച്ചു! 🎉</div>') +
       '</header><main class="wrap"><h2>അക്ഷരമാല</h2><div class="grid" dir="rtl">' + tiles + "</div>" +
-      '<p class="note">ഒരു അക്ഷരം പൂർത്തിയാക്കിയാൽ അടുത്തത് തുറക്കും. അറിയാവുന്ന അക്ഷരം ഓരോ പേജിന്റെ മുകളിലുള്ള “അറിയാം” ബട്ടൺ അമർത്തി ഒഴിവാക്കാം.</p></main>';
+      '<p class="note">ഇഷ്ടമുള്ള അക്ഷരം തിരഞ്ഞെടുത്ത് പഠിക്കാം. <b class="star y inl">★</b> മഞ്ഞ നക്ഷത്രം = പൂർത്തിയായി. <b class="star r inl">★</b> ചുവപ്പ് നക്ഷത്രം = അവസാനം കളിച്ചത്. അറിയാവുന്ന അക്ഷരം മുകളിലെ “അറിയാം” ബട്ടൺ അമർത്തി ഒഴിവാക്കാം.</p></main>';
   }
 
   function settings() {
@@ -140,7 +140,7 @@
   function closeSheet() { $("#sheet").hidden = true; }
 
   /* ---------- അക്ഷര യാത്ര ---------- */
-  function openLetter(i) { clearGame(); flow = { idx: i, stage: P(i).done ? 0 : P(i).st }; stage(); }
+  function openLetter(i) { clearGame(); S.last = i; save(); flow = { idx: i, stage: P(i).done ? 0 : P(i).st }; stage(); }
   function top(extra) {
     var l = LET[flow.idx], st = flow.stage;
     var dots = STAGES.map(function (n, k) { return '<i class="' + (k < st ? "d" : k === st ? "c" : "") + '"></i>'; }).join("");
@@ -190,19 +190,37 @@
 
   /* ---------- 2. കാർ ഗെയിം ---------- */
   var CAR_COLORS = ["#ef5b4c", "#14a38b", "#f4a300", "#7c4dbb", "#3b82f6", "#e0559c"];
-  function carSvg(col) {
+  var THEMES = { car: { n: "കാർ", e: "🚗", l: "കാർ" }, boat: { n: "തോണി", e: "⛵", l: "തോണി" }, bird: { n: "പറവ", e: "🐦", l: "പറവ" }, train: { n: "ട്രെയിൻ", e: "🚂", l: "ട്രെയിൻ" } };
+  var theme = function () { return THEMES[S.theme] ? S.theme : "car"; };
+  function carSvg(col, th) {
+    th = th || "car";
+    if (th === "boat") return '<svg viewBox="0 0 140 70" width="140" height="70" aria-hidden="true"><path d="M8 46h124l-20 18H30z" fill="' + col + '"/><rect x="68" y="4" width="4" height="44" rx="2" fill="#6b4a2b"/><path d="M74 6c26 6 40 22 44 36H74z" fill="#fff8e1"/><path d="M66 12c-14 8-24 18-30 30h30z" fill="#ffe9a8"/><path d="M0 66q10-6 20 0t20 0 20 0 20 0 20 0 20 0 20 0" stroke="#bfe6fb" stroke-width="4" fill="none" opacity=".8"/></svg>';
+    if (th === "bird") return '<svg viewBox="0 0 140 70" width="140" height="70" aria-hidden="true"><path d="M30 38c0-14 18-22 40-22s44 8 56 22c-12 14-36 22-58 22S30 52 30 38z" fill="' + col + '"/><path d="M126 38l14-10v20z" fill="' + col + '"/><circle cx="30" cy="30" r="13" fill="' + col + '"/><path d="M19 28L2 34l17 4z" fill="#f4a300"/><circle cx="27" cy="27" r="3.4" fill="#1b2a30"/><path class="wing" d="M62 30c10-30 30-30 40-22-4 14-16 24-40 22z" fill="#ffffff" opacity=".55"/></svg>';
+    if (th === "train") return '<svg viewBox="0 0 140 70" width="140" height="70" aria-hidden="true"><path d="M20 20h100c6 0 10 4 10 10v22H10V30c0-6 4-10 10-10z" fill="' + col + '"/><rect x="14" y="6" width="16" height="16" rx="3" fill="#2d3a40"/><rect x="92" y="8" width="34" height="12" rx="3" fill="#2d3a40"/><path d="M4 56h132v6H4z" fill="#2d3a40"/><circle cx="32" cy="58" r="9" fill="#1b2a30"/><circle cx="32" cy="58" r="3.5" fill="#c9d4d8"/><circle cx="74" cy="58" r="9" fill="#1b2a30"/><circle cx="74" cy="58" r="3.5" fill="#c9d4d8"/><circle cx="112" cy="58" r="9" fill="#1b2a30"/><circle cx="112" cy="58" r="3.5" fill="#c9d4d8"/></svg>';
     return '<svg viewBox="0 0 140 70" width="140" height="70" aria-hidden="true"><path d="M8 50c0-9 4-14 12-16l18-4 14-16c3-3 6-5 11-5h34c6 0 10 2 14 6l14 15 7 2c8 2 12 7 12 17v6H8z" fill="' + col + '"/>' +
       '<path d="M50 32l9-12c1-2 3-3 5-3h22c3 0 5 1 7 3l10 12z" fill="#e6f4ff" opacity=".92"/><circle cx="38" cy="54" r="11" fill="#1b2a30"/><circle cx="38" cy="54" r="4.5" fill="#c9d4d8"/><circle cx="108" cy="54" r="11" fill="#1b2a30"/><circle cx="108" cy="54" r="4.5" fill="#c9d4d8"/></svg>';
   }
   function carsGame() {
     var idx = flow.idx, T = LET[idx].c, need = 6;
-    root.innerHTML = top() + '<main class="wrap"><div class="card tgt"><span>ഈ അക്ഷരമുള്ള കാർ പിടിക്കുക</span><div class="ar big" id="tgtL">' + T + '</div><button type="button" class="btn ghost sm" data-act="say-name">🔊</button></div>' +
-      '<div class="meter" id="meter"></div><div class="road" id="road"><div class="lines"></div><div class="lane-wrap" id="lanes"></div></div><p class="hint" id="hint">കാർ പോകുന്നതിന് മുമ്പ് തൊടുക. തെറ്റായ കാർ തൊട്ടാൽ ഒരു നക്ഷത്രം കുറയും.</p></main>';
+    root.innerHTML = top() + '<main class="wrap"><div class="card tgt"><span id="tgtT"></span><div class="ar big" id="tgtL">' + T + '</div><button type="button" class="btn ghost sm" data-act="say-name">🔊</button></div>' +
+      '<div class="meter" id="meter"></div><div class="themes" id="themes"></div><div class="road t-car" id="road"><div class="lines"></div><div class="lane-wrap" id="lanes"></div></div><p class="hint" id="hint"></p></main>';
     var g = game = { score: 0, need: need, over: false };
     var road = $("#road"), lanes = $("#lanes"), meter = $("#meter");
     var LANES = 3, lastLane = [0, 0, 0], lastT = Date.now(), timer = null;
     var drawMeter = function () { meter.innerHTML = Array.from({ length: need }, function (_, i) { return '<i class="' + (i < g.score ? "on" : "") + '">★</i>'; }).join(""); };
     drawMeter();
+    var hintDef = function () { return THEMES[theme()].n + " പോകുന്നതിന് മുമ്പ് തൊടുക. തെറ്റായത് തൊട്ടാൽ ഒരു നക്ഷത്രം കുറയും."; };
+    function applyTheme() {
+      var th = theme(), t = THEMES[th];
+      road.className = "road t-" + th + (document.hidden ? " paused" : "");
+      lanes.innerHTML = "";
+      $("#tgtT").textContent = "ഈ അക്ഷരമുള്ള " + t.n + " പിടിക്കുക";
+      $("#hint").textContent = hintDef();
+      $("#themes").innerHTML = Object.keys(THEMES).map(function (k) { return '<button type="button" class="thm' + (k === th ? " on" : "") + '" data-act="theme" data-th="' + k + '" aria-label="' + THEMES[k].n + '"><span>' + THEMES[k].e + "</span><small>" + THEMES[k].n + "</small></button>"; }).join("");
+      lastLane = [0, 0, 0]; lastT = Date.now() - 2500;
+    }
+    g.setTheme = function (k) { if (!THEMES[k]) return; S.theme = k; save(); applyTheme(); spawn(); };
+    applyTheme();
     function spawn() {
       if (g.over || document.hidden) return;
       var now = Date.now(), free = [];
@@ -214,9 +232,9 @@
       var dur = Math.max(4.4, 6.6 - g.score * 0.32);
       var car = document.createElement("button"); car.type = "button"; car.className = "car"; car.dataset.t = ch === T ? "1" : "0";
       car.style.cssText = "top:" + (lane * 33.3 + 4) + "%;animation-duration:" + dur + "s";
-      car.setAttribute("aria-label", "കാർ");
-      car.innerHTML = carSvg(pick(CAR_COLORS)) + '<span class="plate ar">' + ch + "</span>";
-      car.addEventListener("animationend", function () { if (car.dataset.t === "1" && !car.dataset.hit && !g.over) { $("#hint").textContent = "ആ കാർ പോയി. അടുത്തത് വരും, ശ്രദ്ധിക്കൂ!"; } car.remove(); });
+      car.setAttribute("aria-label", THEMES[theme()].n);
+      car.innerHTML = carSvg(pick(CAR_COLORS), theme()) + '<span class="plate ar">' + ch + "</span>";
+      car.addEventListener("animationend", function () { if (car.dataset.t === "1" && !car.dataset.hit && !g.over) { $("#hint").textContent = "ആ " + THEMES[theme()].n + " പോയി. അടുത്തത് വരും, ശ്രദ്ധിക്കൂ!"; } car.remove(); });
       car.addEventListener("pointerdown", function (e) {
         e.preventDefault();
         if (g.over || car.dataset.hit) return;
@@ -434,13 +452,13 @@
     var cvs, ctx, drawing = false, len = 0, last = null;
     function render() {
       var f = seq[step];
-      root.innerHTML = top() + '<main class="wrap"><div class="meter">' + seq.map(function (_, i) { return '<i class="' + (i < step ? "on" : "") + '">★</i>'; }).join("") + '</div><div class="card q"><div class="qp"><b>' + esc(LET[idx].name) + "</b> — " + f[0] + ' രൂപം എഴുതുക</div><div class="qs">വിരൽ കൊണ്ട് ഇളം നിറത്തിലുള്ള അക്ഷരത്തിന് മുകളിലൂടെ എഴുതുക. ഉസ്താദിനെ കാണിച്ച് തിരുത്തി വാങ്ങുക.</div>' +
+      root.innerHTML = top() + '<main class="wrap"><div class="meter">' + seq.map(function (_, i) { return '<i class="' + (i < step ? "on" : "") + '">★</i>'; }).join("") + '</div><div class="card q"><div class="qp"><b>' + esc(LET[idx].name) + "</b> — " + f[0] + ' രൂപം എഴുതുക</div><div class="qs">വിരൽ കൊണ്ട് ഇളം നിറത്തിലുള്ള അക്ഷരത്തിന് മുകളിലൂടെ എഴുതുക. ഏകദേശം ഈ രൂപം കിട്ടിയാൽ മതി. ഉസ്താദിനെ കാണിക്കാം.</div>' +
         '<div class="pad"><div class="guide ar" dir="rtl">' + f[1] + '</div><canvas id="cv" width="640" height="640"></canvas></div>' +
         '<div class="row2"><button type="button" class="btn ghost sm" data-act="tr-clear">↺ മായ്ക്കുക</button><button type="button" class="btn gold" id="trOk" data-act="tr-ok" disabled>എഴുതി ✓</button></div></div></main>';
       cvs = $("#cv"); ctx = cvs.getContext("2d"); ctx.lineWidth = 22; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0e5a57"; len = 0;
       var pos = function (e) { var r = cvs.getBoundingClientRect(); return { x: (e.clientX - r.left) * cvs.width / r.width, y: (e.clientY - r.top) * cvs.height / r.height }; };
       cvs.addEventListener("pointerdown", function (e) { drawing = true; last = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + 0.1, last.y + 0.1); ctx.stroke(); });
-      cvs.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); len += Math.hypot(p.x - last.x, p.y - last.y); last = p; if (len > 420) $("#trOk").disabled = false; });
+      cvs.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); len += Math.hypot(p.x - last.x, p.y - last.y); last = p; if (len > 130) $("#trOk").disabled = false; });
       var up = function () { drawing = false; };
       cvs.addEventListener("pointerup", up); cvs.addEventListener("pointercancel", up);
     }
@@ -466,6 +484,7 @@
     key: function (el) { game && game.keyAdd(el.dataset.v); },
     "key-del": function () { game && game.keyDel(); },
     "key-check": function () { game && game.keyCheck(); },
+    theme: function (el) { game && game.setTheme && game.setTheme(el.dataset.th); },
     "tr-clear": function () { game && game.trClear(); },
     "tr-ok": function () { game && game.trOk(); }
   };
