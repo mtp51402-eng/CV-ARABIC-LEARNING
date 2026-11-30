@@ -173,3 +173,8 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 .t-train .car .plate{top:24%}
 .t-boat .car .plate{left:56%;top:12%}
 .t-bird .car .plate{left:48%}
+
+.extras{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ex{background:#fff6dc;border-radius:14px;padding:8px;text-align:center}
+.ex .ar{font-size:2.2rem;line-height:1.4;color:var(--teal2);display:block}
+.ex p{margin:0;font-size:.8rem;color:#6b4a00}

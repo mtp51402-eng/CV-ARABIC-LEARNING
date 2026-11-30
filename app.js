@@ -32,7 +32,8 @@
   var learned = function (idx) { return ALL.slice(0, idx + 1); };
 
   /* ---------- രൂപങ്ങൾ ---------- */
-  function formsOf(c) { return joinsNext(c) ? [["ഒറ്റയ്ക്ക്", c], ["തുടക്കത്തിൽ", c + ZWJ], ["നടുവിൽ", ZWJ + c + ZWJ], ["അവസാനം", ZWJ + c]] : [["ഒറ്റയ്ക്ക്", c], ["അവസാനം", ZWJ + c]]; }
+  var TW = "ـ"; /* ടത്വീൽ — അക്ഷരത്തിന്റെ വാൽ നീട്ടിക്കാണിക്കാൻ */
+  function formsOf(c) { return joinsNext(c) ? [["ഒറ്റയ്ക്ക്", c], ["തുടക്കത്തിൽ", c + TW], ["നടുവിൽ", TW + c + TW], ["അവസാനം", TW + c]] : [["ഒറ്റയ്ക്ക്", c], ["അവസാനം", TW + c]]; }
   function similar(c) { var g = CONF.filter(function (x) { return x.indexOf(c) >= 0; })[0] || []; return g.filter(function (x) { return x !== c; }); }
   function distractLetters(c, n) {
     var pool = shuffle(similar(c)), out = pool.slice(0, n);
@@ -40,7 +41,9 @@
     while (out.length < n) out.push(rest.shift());
     return out;
   }
-  var alifFor = function (mk) { return mk === "kasra" ? "إ" : "أ"; };
+  var alifFor = function () { return "ا"; };
+  var EXTRA = { "ا": [["أ", "അലിഫിന് മുകളിൽ ഹംസ — “അ / ഉ”"], ["إ", "അലിഫിന് താഴെ ഹംസ — “ഇ”"], ["آ", "മദ്ദ് — മുകളിൽ വളഞ്ഞ വര, “ആ” എന്ന് നീട്ടി"]], "و": [["ؤ", "വാവിന് മുകളിൽ ഹംസ"]], "ي": [["ئ", "യാഇന് മുകളിൽ ഹംസ (താഴെ പുള്ളി ഇല്ല)"], ["ى", "അലിഫ് മഖ്സൂറ — പുള്ളിയില്ലാത്ത യാഅ്, “ആ” ശബ്ദം"]], "ه": [["ة", "ടാഅ് മർബൂത്വ — മുകളിൽ രണ്ട് പുള്ളി, വാക്കിന്റെ അവസാനം മാത്രം"]], "ل": [["لا", "ലാം + അലിഫ് ചേർന്ന രൂപം"]] };
+  var HAMZA_NOTE = [["ء", "ഹംസ — ഇരിപ്പിടമില്ലാതെ ഒറ്റയ്ക്ക്"], ["ؤ", "വാവിന് മുകളിൽ ഹംസ"], ["ئ", "യാഇന് മുകളിൽ ഹംസ"]];
 
   /* ---------- വാക്കുകൾ (അർത്ഥം ആവശ്യമില്ല) ---------- */
   function rndWord(allowed, len, must, mustNot) {
@@ -175,6 +178,11 @@
       '<button type="button" class="btn gold" data-act="skip-yes">അറിയാം, അടുത്തത്</button><button type="button" class="btn ghost" data-act="close">ഇല്ല, പഠിക്കാം</button>');
   }
 
+  function extraCard(c) {
+    var ex = EXTRA[c]; if (!ex) return "";
+    var all = c === "ا" ? ex.concat(HAMZA_NOTE) : ex;
+    return '<div class="card"><h3>ഇത് കൂടി അറിയണം — മറ്റു രൂപങ്ങൾ</h3><div class="extras">' + all.map(function (e) { return '<div class="ex"><span class="ar">' + e[0] + "</span><p>" + e[1] + "</p></div>"; }).join("") + "</div></div>";
+  }
   /* ---------- 1. പരിചയം ---------- */
   function learnCard() {
     var l = LET[flow.idx];
@@ -185,6 +193,7 @@
       '<p class="tip">' + esc(l.tip) + '</p></div>' +
       '<div class="card"><h3>എഴുതുമ്പോൾ ഈ അക്ഷരത്തിന്റെ രൂപങ്ങൾ</h3><div class="forms" dir="rtl">' + forms + "</div>" +
       (l.join ? "" : '<p class="tip">ഈ അക്ഷരം അടുത്ത അക്ഷരത്തോട് ചേർത്ത് എഴുതില്ല. അതുകൊണ്ട് “തുടക്കത്തിൽ”, “നടുവിൽ” രൂപങ്ങൾ ഇല്ല.</p>') + "</div>" +
+      extraCard(l.c) +
       '<button type="button" class="btn gold big" data-act="learn-ok">പഠിച്ചു, തുടരാം ▸</button></main>';
   }
 
@@ -307,14 +316,16 @@
   function formsQuiz() {
     var T = LET[flow.idx].c, tf = formsOf(T);
     startQuiz({ need: 6, round: function () {
-      var want = Math.min(tf.length, 2 + rnd(2)), good = shuffle(tf).slice(0, want).map(function (f) { return f[1]; });
+      var ex = (EXTRA[T] || []).map(function (e) { return e[0]; });
+      var want = Math.min(tf.length + ex.length, 2 + rnd(2)), good = ex.length ? [pick(ex)].concat(shuffle(tf).slice(0, want - 1).map(function (f) { return f[1]; })) : shuffle(tf).slice(0, want).map(function (f) { return f[1]; });
       var opts = good.map(function (s) { return { h: s, ok: true }; });
-      var seen = {}; tf.forEach(function (f) { seen[f[1]] = 1; });
+      var seen = {}; tf.forEach(function (f) { seen[f[1]] = 1; }); ex.forEach(function (e) { seen[e] = 1; });
+      if (T === "ا") ["ؤ", "ئ"].forEach(function (h) { if (opts.length < 7) { seen[h] = 1; opts.push({ h: h, ok: false }); } });
       var d = distractLetters(T, 8), g = 0;
       while (opts.length < 8 && g++ < 60) {
         var c = d[g % d.length], f = pick(formsOf(c)); if (seen[f[1]]) continue; seen[f[1]] = 1; opts.push({ h: f[1], ok: false });
       }
-      return { multi: true, cols: 4, cls: "tilebig", prompt: "<b>" + esc(LET[flow.idx].name) + '</b> <span class="ar inl">' + T + "</span> ന്റെ രൂപങ്ങൾ എല്ലാം തൊടുക", sub: "ഒരേ അക്ഷരം തുടക്കത്തിലും നടുവിലും അവസാനത്തിലും മാറിമാറി എഴുതും.", opts: shuffle(opts), explain: "ശരിയായ രൂപങ്ങൾ പച്ച നിറത്തിൽ കാണിച്ചിരിക്കുന്നു. പുള്ളികളും വളവും ശ്രദ്ധിക്കുക." };
+      return { multi: true, cols: 4, cls: "tilebig", prompt: "<b>" + esc(LET[flow.idx].name) + '</b> <span class="ar inl">' + T + "</span> ന്റെ രൂപങ്ങൾ എല്ലാം തൊടുക", sub: ex.length ? "ഈ അക്ഷരത്തിന് ഹംസ/മദ്ദ് പോലുള്ള മറ്റു രൂപങ്ങളും ഉണ്ട്. അവയും തൊടുക." : "ഒരേ അക്ഷരം തുടക്കത്തിലും നടുവിലും അവസാനത്തിലും മാറിമാറി എഴുതും.", opts: shuffle(opts), explain: "ശരിയായ രൂപങ്ങൾ പച്ച നിറത്തിൽ കാണിച്ചിരിക്കുന്നു. പുള്ളികളും വളവും ശ്രദ്ധിക്കുക." };
     } });
   }
 
@@ -382,7 +393,7 @@
     startQuiz({ need: seq.length, floor: function (s) { return Math.floor(s / 3) * 3; }, round: function (score) {
       var kind = seq[Math.min(score, seq.length - 1)], opts = [], prompt, sub;
       if (idx === 0) {
-        var A3 = ["أَ", "إِ", "أُ"], S1 = "أْ", TN = ["أً", "إٍ", "أٌ"], good, bad, pr, sb;
+        var A3 = ["اَ", "اِ", "اُ"], S1 = "اْ", TN = ["اً", "اٍ", "اٌ"], good, bad, pr, sb;
         if (kind === "suk") { good = [S1]; bad = A3; pr = "<b>സുകൂൻ</b> <span class=\"ar inl\">ـْ</span> ഉള്ള അക്ഷരം തൊടുക"; sb = "സുകൂൻ ഉള്ള അക്ഷരത്തിന് സ്വരമില്ല."; }
         else if (kind === "tan") { good = TN.slice(0, 2); bad = A3; pr = "<b>തൻവീൻ</b> <span class=\"ar inl\">ـً ـٍ ـٌ</span> ഉള്ള അക്ഷരങ്ങൾ എല്ലാം തൊടുക"; sb = "തൻവീൻ = അൻ / ഇൻ / ഉൻ."; }
         else { good = [kind === "fatha" ? A3[0] : kind === "kasra" ? A3[1] : A3[2]]; bad = A3.concat([S1]).filter(function (x) { return good.indexOf(x) < 0; }); pr = "<b>" + MK[kind].ml + '</b> <span class="ar inl">ـ' + MK[kind].ch + "</span> ഉള്ള അക്ഷരം തൊടുക"; sb = MK[kind].ml + " = “" + MK[kind].snd + "” എന്ന ശബ്ദം."; }
@@ -393,7 +404,7 @@
       var add = function (spec, ok) { for (var t = 0; t < 30; t++) { var s = strOf(spec); if (!seen[s]) { seen[s] = 1; opts.push({ h: s, ok: ok }); return; } } };
       if (kind === "suk") {
         var ng = 2 + rnd(2); for (var i = 0; i < ng; i++) add({ type: idx === 0 ? "first" : "suk", good: true, mark: "fatha" }, true);
-        if (idx === 0) { opts.length = 0; seen = {}; for (var a = 0; a < ng; a++) { var s1 = "أ" + MK.sukun.ch; if (!seen[s1 + a]) { seen[s1 + a] = 1; opts.push({ h: s1, ok: true }); } } }
+        if (idx === 0) { opts.length = 0; seen = {}; for (var a = 0; a < ng; a++) { var s1 = "ا" + MK.sukun.ch; if (!seen[s1 + a]) { seen[s1 + a] = 1; opts.push({ h: s1, ok: true }); } } }
         for (var j = opts.length; j < 6; j++) add({ type: idx === 0 ? "first" : "suk", good: false, mark: pick(["fatha", "kasra", "damma"]) }, false);
         prompt = "<b>സുകൂൻ</b> <span class=\"ar inl\">ـْ</span> ഉള്ള അക്ഷരമുള്ള വാക്കുകൾ എല്ലാം തൊടുക"; sub = "സുകൂൻ ഉള്ള അക്ഷരത്തിന് സ്വരമില്ല.";
       } else if (kind === "tan") {
@@ -411,12 +422,12 @@
 
   /* ---------- 7. ഹർകത്തോടെ എഴുതാം ---------- */
   function composeQuiz() {
-    var idx = flow.idx, T = LET[idx].c, pool = idx === 0 ? ["أ", "إ"] : learned(idx), marks = ["fatha", "kasra", "damma", "sukun", "tf", "tk", "td"];
+    var idx = flow.idx, T = LET[idx].c, pool = idx === 0 ? ["ا"] : learned(idx), marks = ["fatha", "kasra", "damma", "sukun", "tf", "tk", "td"];
     var built = "";
     var g = game = { score: 0, need: 6, lock: false, round: null };
     var meterHtml = function () { return Array.from({ length: g.need }, function (_, i) { return '<i class="' + (i < g.score ? "on" : "") + '">★</i>'; }).join(""); };
     function newRound() {
-      var mk = pick(marks), glyph = idx === 0 ? (mk === "kasra" ? "إ" : "أ") : T;
+      var mk = pick(marks), glyph = T;
       return { mk: mk, expected: glyph + MK[mk].ch, explain: "ശരിയായ രൂപം: " + glyph + MK[mk].ch };
     }
     function draw() {
