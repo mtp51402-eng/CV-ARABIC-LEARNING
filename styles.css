@@ -178,3 +178,45 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 .ex{background:#fff6dc;border-radius:14px;padding:8px;text-align:center}
 .ex .ar{font-size:2.2rem;line-height:1.4;color:var(--teal2);display:block}
 .ex p{margin:0;font-size:.8rem;color:#6b4a00}
+
+/* ---- യാത്രാ മീറ്റർ ---- */
+.meter.jv{display:block;margin-top:10px}
+.jr{position:relative;height:50px;border-radius:16px;overflow:hidden;background:var(--road);box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
+.jr.t-boat{background:linear-gradient(180deg,#46a8d8,#1d6fa3)}.jr.t-bird{background:linear-gradient(180deg,#7cc8f2,#dff3ff)}.jr.t-train{background:linear-gradient(180deg,#9ab57a,#7e9a62)}
+.jr .jl{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 18px,transparent 18px 40px);animation:dash 1s linear infinite}
+.jr .flag{position:absolute;right:10px;top:8px;font-size:1.6rem}
+.jr .veh{position:absolute;top:5px;font-size:1.9rem;line-height:1.2;transition:left .7s cubic-bezier(.3,1.3,.5,1);transform:scaleX(-1)}
+.jr .veh.hop{animation:hopv .6s}.jr .veh.bump{animation:bumpv .45s}
+@keyframes hopv{40%{transform:scaleX(-1) translateY(-10px) scale(1.25)}}
+@keyframes bumpv{25%{transform:scaleX(-1) translateX(8px)}75%{transform:scaleX(-1) translateX(-8px)}}
+.jc{text-align:center;font-size:.8rem;color:var(--mut);margin-top:3px;font-weight:700}
+/* ---- ചലനങ്ങൾ ---- */
+.opt{animation:optIn .35s both}.opt:nth-child(2){animation-delay:.05s}.opt:nth-child(3){animation-delay:.1s}.opt:nth-child(4){animation-delay:.15s}.opt:nth-child(n+5){animation-delay:.2s}
+@keyframes optIn{from{opacity:0;transform:translateY(14px) scale(.92)}}
+.opt.right{animation:popOpt .5s}
+@keyframes popOpt{40%{transform:scale(1.12)}}
+.learn .huge{animation:bounceIn .8s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bounceIn{from{transform:scale(.3);opacity:0}}
+.forms .form,.form{animation:optIn .4s both}.form:nth-child(2){animation-delay:.1s}.form:nth-child(3){animation-delay:.2s}.form:nth-child(4){animation-delay:.3s}
+.big-emoji{display:inline-block;animation:hopE 1.1s ease-in-out infinite}
+@keyframes hopE{50%{transform:translateY(-12px) rotate(8deg)}}
+.slot.pop{animation:slotPop .3s}@keyframes slotPop{40%{transform:scale(1.08)}}
+.key:active{transform:translateY(2px) scale(.96)}
+.ex{animation:optIn .4s both}
+/* ---- ഹർകത്ത് പരിചയം ---- */
+.hdemo{text-align:center;padding:6px 0 2px}
+.hstage{position:relative;display:inline-block;width:150px;height:170px}
+.hstage .ar{position:absolute;left:0;right:0;top:0;font-size:6rem;line-height:1.7;color:var(--teal2)}
+.hstage .p1{opacity:0;animation:showMk .5s .9s forwards cubic-bezier(.3,1.6,.5,1)}
+.hstage .p0{animation:hideP .1s .9s forwards}
+@keyframes showMk{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes hideP{to{opacity:0}}
+.harr{position:absolute;left:50%;margin-left:-14px;font-size:2rem;color:var(--coral);opacity:0}
+.harr.hi{top:-6px;animation:arrHi 1s .1s}.harr.lo{bottom:-4px;animation:arrLo 1s .1s}
+@keyframes arrHi{0%{opacity:0;transform:translateY(-24px)}40%{opacity:1}80%{opacity:1;transform:translateY(14px)}100%{opacity:0;transform:translateY(18px)}}
+@keyframes arrLo{0%{opacity:0;transform:translateY(24px)}40%{opacity:1}80%{opacity:1;transform:translateY(-14px)}100%{opacity:0;transform:translateY(-18px)}}
+.hname{font-weight:800;font-size:1.3rem;color:var(--teal2);animation:optIn .4s .9s both}
+.hsnd{color:var(--mut);animation:optIn .4s 1s both;margin-bottom:8px}
+.hchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.hchip{border:2px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-weight:700;color:var(--ink)}
+.hchip.on{border-color:var(--teal);background:#e3f4f0}

@@ -28,7 +28,7 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
   var P = function (i) { return S.prog[i] || (S.prog[i] = { st: 0, done: false, skipped: false }); };
   var firstOpen = function () { var st = (typeof S.last === "number" && S.last >= 0 && S.last < LET.length) ? S.last : 0; for (var k = 0; k < LET.length; k++) { var i = (st + k) % LET.length; if (!(S.prog[i] && S.prog[i].done)) return i; } return LET.length; };
-  var doneCount = function () { var n = 0; for (var i = 0; i < LET.length; i++) if (S.prog[i] && S.prog[i].done) n++; return n; };
+  var doneCount = function () { var n = 0; for (var i = 0; i < LET.length; i++) if (S.prog[i] && S.prog[i].done && !S.prog[i].skipped) n++; return n; };
   var learned = function (idx) { return ALL.slice(0, idx + 1); };
 
   /* ---------- രൂപങ്ങൾ ---------- */
@@ -108,6 +108,21 @@
     document.body.appendChild(b); setTimeout(function () { b.remove(); }, 1400);
   }
 
+  /* ---------- യാത്രാ മീറ്റർ (തീം വാഹനം മുന്നോട്ട്) ---------- */
+  function journey(el, score, need) {
+    if (!el) return;
+    var th = theme();
+    if (el.dataset.th !== th || !el.querySelector(".veh")) {
+      el.dataset.th = th; el.dataset.sc = "0";
+      el.innerHTML = '<div class="jr t-' + th + '"><div class="jl"></div><span class="flag">🏁</span><span class="veh" style="left:4px">' + THEMES[th].e + '</span></div><div class="jc"></div>';
+    }
+    var v = el.querySelector(".veh"), prev = Number(el.dataset.sc || 0);
+    v.style.left = "calc((100% - 84px) * " + (score / need) + " + 4px)";
+    if (score > prev) { v.classList.remove("hop", "bump"); void v.offsetWidth; v.classList.add("hop"); }
+    else if (score < prev) { v.classList.remove("hop", "bump"); void v.offsetWidth; v.classList.add("bump"); }
+    el.dataset.sc = String(score);
+    el.querySelector(".jc").textContent = score + " / " + need;
+  }
   /* ---------- സ്ഥിതി ---------- */
   var root = null, flow = null, game = null, stopGame = null;
   function clearGame() { if (stopGame) { stopGame(); stopGame = null; } game = null; }
@@ -117,7 +132,7 @@
     clearGame(); flow = null;
     var cur = firstOpen(), dn = doneCount();
     var tiles = LET.map(function (l, i) {
-      var p = S.prog[i], done = p && p.done, isLast = S.last === i;
+      var p = S.prog[i], done = p && p.done && !p.skipped, isLast = S.last === i;
       return '<button type="button" class="tile ' + (done ? "done" : "open") + (isLast ? " last" : "") + '" data-act="open" data-i="' + i + '" aria-label="' + esc(l.name) + (done ? " — പൂർത്തിയായി" : isLast ? " — അവസാനം കളിച്ചത്" : "") + '">' +
         '<span class="ar">' + l.c + '</span><small>' + esc(l.name) + '</small>' + (done ? '<b class="star y">★</b>' : isLast ? '<b class="star r">★</b>' : "") + "</button>";
     }).join("");
@@ -129,7 +144,7 @@
       '<div class="prog"><div class="prog-bar"><i style="width:' + pct + '%"></i></div><span>' + dn + " / " + LET.length + " അക്ഷരങ്ങൾ</span></div>" +
       (cur < LET.length ? '<button type="button" class="btn gold big" data-act="open" data-i="' + cur + '">' + (dn ? "തുടരാം" : "തുടങ്ങാം") + " — " + esc(LET[cur].name) + " ▸</button>" : '<div class="allDone">എല്ലാ അക്ഷരങ്ങളും പഠിച്ചു! 🎉</div>') +
       '</header><main class="wrap"><h2>അക്ഷരമാല</h2><div class="grid" dir="rtl">' + tiles + "</div>" +
-      '<p class="note">ഇഷ്ടമുള്ള അക്ഷരം തിരഞ്ഞെടുത്ത് പഠിക്കാം. <b class="star y inl">★</b> മഞ്ഞ നക്ഷത്രം = പൂർത്തിയായി. <b class="star r inl">★</b> ചുവപ്പ് നക്ഷത്രം = അവസാനം കളിച്ചത്. അറിയാവുന്ന അക്ഷരം മുകളിലെ “അറിയാം” ബട്ടൺ അമർത്തി ഒഴിവാക്കാം.</p></main>';
+      '<p class="note">ഇഷ്ടമുള്ള അക്ഷരം തിരഞ്ഞെടുത്ത് പഠിക്കാം. <b class="star y inl">★</b> മഞ്ഞ നക്ഷത്രം = കളിച്ച് പൂർത്തിയാക്കി (“അറിയാം” ഒഴിവാക്കിയവയ്ക്ക് നക്ഷത്രം ഇല്ല). <b class="star r inl">★</b> ചുവപ്പ് നക്ഷത്രം = അവസാനം കളിച്ചത്. അറിയാവുന്ന അക്ഷരം മുകളിലെ “അറിയാം” ബട്ടൺ അമർത്തി ഒഴിവാക്കാം.</p></main>';
   }
 
   function settings() {
@@ -165,7 +180,7 @@
   }
   function finishLetter() {
     clearGame();
-    var p = P(flow.idx); p.done = true; p.st = STAGES.length; save();
+    var p = P(flow.idx); p.done = true; p.skipped = false; p.st = STAGES.length; save();
     var next = flow.idx + 1, l = LET[flow.idx];
     sWin(); burst();
     root.innerHTML = '<header class="bar"><button type="button" class="icon" data-act="home">‹</button><div class="ttl"><b>അഭിനന്ദനങ്ങൾ</b></div><span></span></header>' +
@@ -269,21 +284,21 @@
     // cfg: need, round(score) -> {prompt, sub, opts:[{h,ok}], multi, cols, explain, say}, floor(score)
     var g = game = { score: 0, need: cfg.need, cfg: cfg, round: null, lock: false, sel: {} };
     nextRound();
-    function meterHtml() { return Array.from({ length: g.need }, function (_, i) { return '<i class="' + (i < g.score ? "on" : "") + '">★</i>'; }).join(""); }
     function nextRound() {
       g.lock = false; g.sel = {};
       var r = g.round = cfg.round(g.score);
       var opts = r.opts.map(function (o, i) { return '<button type="button" class="opt ' + (r.cls || "") + '" data-oi="' + i + '" dir="rtl"><span class="' + (o.plain ? "" : "ar ") + 'txt">' + o.h + "</span></button>"; }).join("");
-      root.innerHTML = top() + '<main class="wrap"><div class="meter">' + meterHtml() + '</div><div class="card q"><div class="qp">' + r.prompt + '</div>' + (r.sub ? '<div class="qs">' + r.sub + "</div>" : "") +
+      root.innerHTML = top() + '<main class="wrap"><div class="meter jv"></div><div class="card q"><div class="qp">' + r.prompt + '</div>' + (r.sub ? '<div class="qs">' + r.sub + "</div>" : "") +
         '<div class="opts c' + (r.cols || 2) + '" id="opts">' + opts + '</div>' +
         (r.multi ? '<button type="button" class="btn gold" id="chk" data-act="quiz-check" disabled>പരിശോധിക്കുക</button>' : "") +
         '<div class="fb" id="fb" hidden></div></div></main>';
+      journey($(".meter"), g.score, g.need);
     }
     function evaluate(correct, extra) {
       g.lock = true;
       var r = g.round;
       if (correct) { g.score++; sOk(); } else { g.score = Math.max(cfg.floor ? cfg.floor(g.score) : 0, g.score - 1); sBad(); }
-      var fb = $("#fb"), meter = $(".meter"); meter.innerHTML = meterHtml();
+      var fb = $("#fb"), meter = $(".meter"); journey(meter, g.score, g.need);
       fb.hidden = false;
       if (g.score >= g.need && correct) { fb.className = "fb ok"; fb.innerHTML = "<b>ശരി! ✓</b>"; setTimeout(passStage, 700); return; }
       if (correct) { fb.className = "fb ok"; fb.innerHTML = "<b>ശരി! ✓</b>"; setTimeout(nextRound, 800); }
@@ -388,7 +403,26 @@
     return { arr: arr };
   }
   var drawHW = function (arr) { return arr.map(function (x) { return x.c + x.m; }).join(""); };
-  function harkQuiz() {
+  function harkIntro(go) {
+    var idx = flow.idx, base = LET[idx].c, ORD = ["fatha", "kasra", "damma", "sukun", "tf"], POS = { fatha: "മുകളിൽ", kasra: "താഴെ", damma: "മുകളിൽ", sukun: "മുകളിൽ", tf: "മുകളിൽ" }, cur = 0, timer = null, auto = true;
+    var chips = ORD.map(function (k, i) { return '<button type="button" class="hchip" data-act="hk-pick" data-i="' + i + '">' + (k === "tf" ? "തൻവീൻ" : MK[k].ml) + "</button>"; }).join("");
+    root.innerHTML = top() + '<main class="wrap"><div class="card hintro"><h3>ഹർകത്ത് — അക്ഷരത്തിന് ശബ്ദം നൽകുന്ന അടയാളങ്ങൾ</h3><div class="hdemo" id="hdemo"></div><div class="hchips">' + chips + '</div><button type="button" class="btn ghost sm" data-act="hk-say">🔊 കേൾക്കുക</button></div>' +
+      '<button type="button" class="btn gold big" data-act="hk-go">മനസ്സിലായി, കളിക്കാം ▸</button></main>';
+    function show(i) {
+      cur = i; var k = ORD[i], tk = k === "tf" ? ["tf", "tk", "td"][Math.floor(Date.now() / 3000) % 3] : k;
+      if (k === "tf") tk = "tf";
+      var low = k === "kasra";
+      $("#hdemo").innerHTML = '<div class="hstage"><span class="p0 ar">' + base + '</span><span class="p1 ar">' + base + MK[tk].ch + '</span><span class="harr ' + (low ? "lo" : "hi") + '">' + (low ? "⬆" : "⬇") + "</span></div>" +
+        '<div class="hname">' + MK[tk].ml + '</div><div class="hsnd">“' + MK[tk].snd + '” — അടയാളം അക്ഷരത്തിന്റെ <b>' + POS[k] + "</b></div>";
+      document.querySelectorAll(".hchip").forEach(function (c, j) { c.classList.toggle("on", j === i); });
+    }
+    show(0);
+    timer = setInterval(function () { if (auto) show((cur + 1) % ORD.length); }, 3400);
+    stopGame = function () { clearInterval(timer); };
+    game = { hkPick: function (i) { auto = false; show(i); }, hkSay: function () { var k = ORD[cur]; speak(base + MK[k].ch); }, hkGo: function () { clearInterval(timer); go(); } };
+  }
+  function harkQuiz() { harkIntro(harkRun); }
+  function harkRun() {
     var idx = flow.idx, seq = ["fatha", "fatha", "fatha", "kasra", "kasra", "kasra", "damma", "damma", "damma", "suk", "suk", "suk", "tan", "tan", "tan"];
     startQuiz({ need: seq.length, floor: function (s) { return Math.floor(s / 3) * 3; }, round: function (score) {
       var kind = seq[Math.min(score, seq.length - 1)], opts = [], prompt, sub;
@@ -425,7 +459,6 @@
     var idx = flow.idx, T = LET[idx].c, pool = idx === 0 ? ["ا"] : learned(idx), marks = ["fatha", "kasra", "damma", "sukun", "tf", "tk", "td"];
     var built = "";
     var g = game = { score: 0, need: 6, lock: false, round: null };
-    var meterHtml = function () { return Array.from({ length: g.need }, function (_, i) { return '<i class="' + (i < g.score ? "on" : "") + '">★</i>'; }).join(""); };
     function newRound() {
       var mk = pick(marks), glyph = T;
       return { mk: mk, expected: glyph + MK[mk].ch, explain: "ശരിയായ രൂപം: " + glyph + MK[mk].ch };
@@ -434,12 +467,13 @@
       var r = g.round; built = "";
       var keys = pool.map(function (c) { return '<button type="button" class="key ar" data-act="key" data-v="' + c + '">' + c + "</button>"; }).join("");
       var mkeys = marks.map(function (k) { return '<button type="button" class="key mk" data-act="key" data-v="' + MK[k].ch + '"><span class="ar">ـ' + MK[k].ch + "</span><small>" + MK[k].ml + "</small></button>"; }).join("");
-      root.innerHTML = top() + '<main class="wrap"><div class="meter">' + meterHtml() + '</div><div class="card q"><div class="qp"><span class="ar inl">' + T + "</span> ന് <b>" + MK[r.mk].ml + "</b> നൽകി എഴുതുക</div>" +
+      root.innerHTML = top() + '<main class="wrap"><div class="meter jv"></div><div class="card q"><div class="qp"><span class="ar inl">' + T + "</span> ന് <b>" + MK[r.mk].ml + "</b> നൽകി എഴുതുക</div>" +
         '<div class="qs">ആദ്യം അക്ഷരം, പിന്നെ അടയാളം തൊടുക.</div><div class="slot ar" id="slot" dir="rtl">&nbsp;</div>' +
         '<div class="kb letters" dir="rtl">' + keys + '</div><div class="kb marks">' + mkeys + "</div>" +
         '<div class="row2"><button type="button" class="btn ghost sm" data-act="key-del">⌫ മായ്ക്കുക</button><button type="button" class="btn gold" data-act="key-check">പരിശോധിക്കുക</button></div><div class="fb" id="fb" hidden></div></div></main>';
+      journey($(".meter"), g.score, g.need);
     }
-    g.keyAdd = function (v) { if (g.lock) return; built += v; $("#slot").textContent = built; };
+    g.keyAdd = function (v) { if (g.lock) return; built += v; var sl = $("#slot"); sl.textContent = built; sl.classList.remove("pop"); void sl.offsetWidth; sl.classList.add("pop"); };
     g.keyDel = function () { if (g.lock) return; built = Array.from(built).slice(0, -1).join(""); $("#slot").innerHTML = built || "&nbsp;"; };
     g.keyCheck = function () {
       if (g.lock || !built) return;
@@ -447,10 +481,10 @@
       var ok = built === g.round.expected, fb = $("#fb");
       fb.hidden = false;
       if (ok) {
-        g.score++; sOk(); fb.className = "fb ok"; fb.innerHTML = "<b>ശരി! ✓</b>"; $(".meter").innerHTML = meterHtml();
+        g.score++; sOk(); fb.className = "fb ok"; fb.innerHTML = "<b>ശരി! ✓</b>"; journey($(".meter"), g.score, g.need);
         if (g.score >= g.need) setTimeout(passStage, 700); else setTimeout(function () { g.round = newRound(); g.lock = false; draw(); }, 800);
       } else {
-        g.score = Math.max(0, g.score - 1); sBad(); fb.className = "fb bad"; fb.innerHTML = "<b>ഇത് ശരിയല്ല.</b> " + esc(g.round.explain) + '<button type="button" class="btn sm" data-act="quiz-next">അടുത്തത് ▸</button>'; $(".meter").innerHTML = meterHtml();
+        g.score = Math.max(0, g.score - 1); sBad(); fb.className = "fb bad"; fb.innerHTML = "<b>ഇത് ശരിയല്ല.</b> " + esc(g.round.explain) + '<button type="button" class="btn sm" data-act="quiz-next">അടുത്തത് ▸</button>'; journey($(".meter"), g.score, g.need);
       }
     };
     g.next = function () { g.round = newRound(); g.lock = false; draw(); };
@@ -463,9 +497,10 @@
     var cvs, ctx, drawing = false, len = 0, last = null;
     function render() {
       var f = seq[step];
-      root.innerHTML = top() + '<main class="wrap"><div class="meter">' + seq.map(function (_, i) { return '<i class="' + (i < step ? "on" : "") + '">★</i>'; }).join("") + '</div><div class="card q"><div class="qp"><b>' + esc(LET[idx].name) + "</b> — " + f[0] + ' രൂപം എഴുതുക</div><div class="qs">വിരൽ കൊണ്ട് ഇളം നിറത്തിലുള്ള അക്ഷരത്തിന് മുകളിലൂടെ എഴുതുക. ഏകദേശം ഈ രൂപം കിട്ടിയാൽ മതി. ഉസ്താദിനെ കാണിക്കാം.</div>' +
+      root.innerHTML = top() + '<main class="wrap"><div class="meter jv"></div><div class="card q"><div class="qp"><b>' + esc(LET[idx].name) + "</b> — " + f[0] + ' രൂപം എഴുതുക</div><div class="qs">വിരൽ കൊണ്ട് ഇളം നിറത്തിലുള്ള അക്ഷരത്തിന് മുകളിലൂടെ എഴുതുക. ഏകദേശം ഈ രൂപം കിട്ടിയാൽ മതി. ഉസ്താദിനെ കാണിക്കാം.</div>' +
         '<div class="pad"><div class="guide ar" dir="rtl">' + f[1] + '</div><canvas id="cv" width="640" height="640"></canvas></div>' +
         '<div class="row2"><button type="button" class="btn ghost sm" data-act="tr-clear">↺ മായ്ക്കുക</button><button type="button" class="btn gold" id="trOk" data-act="tr-ok" disabled>എഴുതി ✓</button></div></div></main>';
+      journey($(".meter"), step, seq.length);
       cvs = $("#cv"); ctx = cvs.getContext("2d"); ctx.lineWidth = 22; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0e5a57"; len = 0;
       var pos = function (e) { var r = cvs.getBoundingClientRect(); return { x: (e.clientX - r.left) * cvs.width / r.width, y: (e.clientY - r.top) * cvs.height / r.height }; };
       cvs.addEventListener("pointerdown", function (e) { drawing = true; last = pos(e); try { cvs.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(last.x + 0.1, last.y + 0.1); ctx.stroke(); });
@@ -496,6 +531,9 @@
     "key-del": function () { game && game.keyDel(); },
     "key-check": function () { game && game.keyCheck(); },
     theme: function (el) { game && game.setTheme && game.setTheme(el.dataset.th); },
+    "hk-pick": function (el) { game && game.hkPick && game.hkPick(Number(el.dataset.i)); },
+    "hk-say": function () { game && game.hkSay && game.hkSay(); },
+    "hk-go": function () { game && game.hkGo && game.hkGo(); },
     "tr-clear": function () { game && game.trClear(); },
     "tr-ok": function () { game && game.trOk(); }
   };
