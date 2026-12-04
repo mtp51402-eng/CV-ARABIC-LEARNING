@@ -24,7 +24,7 @@
   var idxOf = {}, ALL = [];
   var JOINALL = {}; MAIN.concat(AM).forEach(function (l) { JOINALL[l.c] = l.join; });
   var joinsNext = function (c) { return JOINALL[c] !== undefined ? JOINALL[c] : true; };
-  var isDig = function (c) { return Array.from(c).filter(function (ch) { return !/[\u064B-\u065F]/.test(ch); }).length > 1; };
+  var isDig = function (c) { return Array.from(c).filter(function (ch) { return !/[\u064B-\u065F\u0323]/.test(ch); }).length > 1; };
   function setTrack(t) {
     TR = t; var am = t !== "ar";
     LET = am ? AM : MAIN; CONF = am ? window.AM_CONF : window.CONFUSABLE;
