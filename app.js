@@ -171,7 +171,7 @@
       '</header><main class="wrap"><h2>അറബി അക്ഷരമാല</h2><div class="grid" dir="rtl">' + tilesFor("ar") + "</div>" +
       '<h2>അറബി മലയാളം അക്ഷരങ്ങൾ</h2><p class="sub">മലയാള ശബ്ദങ്ങൾ അറബി അക്ഷരങ്ങളിൽ. ഓരോന്നിലും എ, ഒ അടയാളങ്ങളും സ്വരങ്ങളും പഠിക്കാം.</p><div class="grid" dir="rtl">' + tilesFor("am") + "</div>" +
       '<h2>മലയാള വാക്കുകൾ</h2><button type="button" class="wcard' + (S.wDone ? " done" : "") + '" data-act="open-w"><span class="ml">കല · മഴ · തേൻ</span><small>മലയാള വാക്ക് അറബി മലയാളത്തിൽ എഴുതാം</small>' + (S.wDone ? '<b class="star y">★</b>' : "") + "</button>" +
-      '<p class="note">ഇഷ്ടമുള്ള അക്ഷരം തിരഞ്ഞെടുത്ത് പഠിക്കാം. <b class="star y inl">★</b> മഞ്ഞ നക്ഷത്രം = കളിച്ച് പൂർത്തിയാക്കി (“അറിയാം” ഒഴിവാക്കിയവയ്ക്ക് നക്ഷത്രം ഇല്ല). <b class="star r inl">★</b> ചുവപ്പ് നക്ഷത്രം = അവസാനം കളിച്ചത്.</p></main>';
+      '<h2>സർട്ടിഫിക്കറ്റ്</h2>' + certCard() + '<p class="note">ഇഷ്ടമുള്ള അക്ഷരം തിരഞ്ഞെടുത്ത് പഠിക്കാം. <b class="star y inl">★</b> മഞ്ഞ നക്ഷത്രം = കളിച്ച് പൂർത്തിയാക്കി (“അറിയാം” ഒഴിവാക്കിയവയ്ക്ക് നക്ഷത്രം ഇല്ല). <b class="star r inl">★</b> ചുവപ്പ് നക്ഷത്രം = അവസാനം കളിച്ചത്.</p></main>';
   }
 
     function settings() {
@@ -212,7 +212,7 @@
     sWin(); burst();
     if (flow.track === "w") {
       S.wDone = true; save();
-      root.innerHTML = '<header class="bar"><button type="button" class="icon" data-act="home">‹</button><div class="ttl"><b>അഭിനന്ദനങ്ങൾ</b></div><span></span></header><main class="wrap center"><div class="card cele"><div class="big-emoji">🏆</div><h2>മലയാള വാക്കുകൾ പൂർത്തിയായി!</h2><button type="button" class="btn gold big" data-act="open-w">വീണ്ടും കളിക്കാം</button><button type="button" class="btn ghost" data-act="home">അക്ഷരമാലയിലേക്ക്</button></div></main>';
+      root.innerHTML = '<header class="bar"><button type="button" class="icon" data-act="home">‹</button><div class="ttl"><b>അഭിനന്ദനങ്ങൾ</b></div><span></span></header><main class="wrap center"><div class="card cele"><div class="big-emoji">🏆</div><h2>മലയാള വാക്കുകൾ പൂർത്തിയായി!</h2>' + (certReady() ? '<button type="button" class="btn gold big" data-act="cert">🏅 സർട്ടിഫിക്കറ്റ് ഡൗൺലോഡ് ചെയ്യൂ</button>' : "") + '<button type="button" class="btn ghost" data-act="open-w">വീണ്ടും കളിക്കാം</button><button type="button" class="btn ghost" data-act="home">അക്ഷരമാലയിലേക്ക്</button></div></main>';
       return;
     }
     var next = flow.idx + 1, l = LET[flow.idx], tk = flow.track;
@@ -281,12 +281,12 @@
     function spawn() {
       if (g.over || document.hidden) return;
       var now = Date.now(), free = [];
-      for (var i = 0; i < LANES; i++) if (now - lastLane[i] > 1700) free.push(i);
+      for (var i = 0; i < LANES; i++) if (now - lastLane[i] > 2700) free.push(i);
       if (!free.length) return;
       var lane = pick(free), isT = now - lastT > 2300 || Math.random() < 0.3;
       var ch = isT ? T : (Math.random() < 0.6 ? pick(distractLetters(T, 3)) : pick(ALL.filter(function (x) { return x !== T; })));
       if (isT) lastT = now; lastLane[lane] = now;
-      var dur = Math.max(4.4, 6.6 - g.score * 0.32);
+      var dur = Math.max(4.2, 5.8 - g.score * 0.3);
       var car = document.createElement("button"); car.type = "button"; car.className = "car"; car.dataset.t = ch === T ? "1" : "0";
       car.style.cssText = "top:" + (lane * 33.3 + 4) + "%;animation-duration:" + dur + "s";
       car.setAttribute("aria-label", THEMES[theme()].n);
@@ -707,11 +707,115 @@
     } });
   }
 
+
+  /* ---------- താഴെ പുള്ളി (ഫോണ്ട് ആശ്രയിക്കാതെ വരയ്ക്കുന്നു) ---------- */
+  var DOTPOS = { "ش": { x: 0.7, y: 0.17 }, "غ": { x: 0.5, y: -0.02 } };
+  function placeDot(s) {
+    var i = s.querySelector(".dtb"); if (!i) return;
+    var pr = document.createElement("b"); pr.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+    s.appendChild(pr); var base = pr.offsetTop; s.removeChild(pr);
+    var fs = parseFloat(getComputedStyle(s).fontSize) || 16, cfg = DOTPOS[s.getAttribute("data-b")] || { x: 0.5, y: 0.15 };
+    i.style.left = (cfg.x * 100) + "%"; i.style.top = (base + cfg.y * fs - fs * 0.0525) + "px";
+  }
+  function dotFix(el) {
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf("\u065C") >= 0) nodes.push(n);
+    var made = [];
+    nodes.forEach(function (t) {
+      var parts = t.nodeValue.split(/([^\u065C]\u065C)/); if (parts.length < 2) return;
+      var f = document.createDocumentFragment();
+      parts.forEach(function (p) {
+        if (p.length === 2 && p.charAt(1) === "\u065C") {
+          var sp = document.createElement("span"); sp.className = "amx dtl"; sp.setAttribute("data-b", p.charAt(0));
+          sp.appendChild(document.createTextNode(p.charAt(0)));
+          var d = document.createElement("i"); d.className = "dtb"; sp.appendChild(d); f.appendChild(sp); made.push(sp);
+        } else if (p) f.appendChild(document.createTextNode(p));
+      });
+      t.parentNode.replaceChild(f, t);
+    });
+    made.forEach(placeDot);
+  }
+  function placeAllDots() { document.querySelectorAll(".dtl").forEach(placeDot); }
+
+
+  /* ---------- സർട്ടിഫിക്കറ്റ് ---------- */
+  var certReady = function () { return doneCount("am") >= AM.length && !!S.wDone; };
+  function certCard() {
+    var d = doneCount("am");
+    if (certReady()) return '<button type="button" class="wcard cert ready" data-act="cert"><span class="ml">🏅 സർട്ടിഫിക്കറ്റ്</span><small>അഭിനന്ദനങ്ങൾ! നിങ്ങളുടെ സർട്ടിഫിക്കറ്റ് ഡൗൺലോഡ് ചെയ്യാം</small></button>';
+    return '<div class="wcard cert lock"><span class="ml">🔒 സർട്ടിഫിക്കറ്റ്</span><small>അറബി മലയാളം ' + d + "/" + AM.length + " അക്ഷരങ്ങൾ • വാക്കുകൾ " + (S.wDone ? "✓" : "—") + " — എല്ലാം കളിച്ച് പൂർത്തിയാക്കിയാൽ കിട്ടും</small></div>";
+  }
+  function star5(ctx, cx, cy, r, col) {
+    ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  }
+  function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function wrapText(ctx, text, maxW) { var words = text.split(" "), lines = [], cur = ""; words.forEach(function (w) { var t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur); return lines; }
+  function drawArLetter(ctx, c, x, y, fs) {
+    var dot = c.indexOf("\u065C") >= 0, base = c.replace(/\u065C/g, "");
+    ctx.font = fs + 'px Amiri,"Noto Naskh Arabic","DejaVu Sans",serif'; ctx.fillText(base, x, y);
+    if (dot) { var w = ctx.measureText(base).width, cfg = DOTPOS[base.charAt(0)] || { x: 0.5, y: 0.15 }; ctx.beginPath(); ctx.arc(x - w / 2 + w * (1 - cfg.x), y + cfg.y * fs + fs * 0.06, fs * 0.055, 0, 7); ctx.fill(); }
+  }
+  function drawCert(name) {
+    var W = 1600, H = 1130, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var ctx = cv.getContext("2d");
+    var ML = '"Baloo Chettan 2","Noto Sans Malayalam",sans-serif', COL = ["#f4a300", "#14a38b", "#ef5b4c", "#7c4dbb", "#3b82f6", "#e0559c"];
+    var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#fffaf0"); g.addColorStop(1, "#ffe9b8"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var seed = 7, rnd2 = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (var i = 0; i < 170; i++) { var x = rnd2() * W, y = rnd2() * H; ctx.globalAlpha = 0.28; ctx.fillStyle = COL[i % 6]; if (i % 3) { ctx.beginPath(); ctx.arc(x, y, 5 + rnd2() * 9, 0, 7); ctx.fill(); } else { ctx.save(); ctx.translate(x, y); ctx.rotate(rnd2() * 3); ctx.fillRect(-9, -4, 18, 8); ctx.restore(); } }
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 22; ctx.strokeStyle = "#0e5a57"; rrect(ctx, 28, 28, W - 56, H - 56, 46); ctx.stroke();
+    ctx.lineWidth = 7; ctx.strokeStyle = "#f4a300"; rrect(ctx, 58, 58, W - 116, H - 116, 30); ctx.stroke();
+    ctx.lineWidth = 3; ctx.setLineDash([4, 14]); ctx.strokeStyle = "#ef5b4c"; rrect(ctx, 78, 78, W - 156, H - 156, 20); ctx.stroke(); ctx.setLineDash([]);
+    [[120, 120], [W - 120, 120], [120, H - 120], [W - 120, H - 120]].forEach(function (p, k) { star5(ctx, p[0], p[1], 46, COL[k]); star5(ctx, p[0], p[1], 22, "#fff"); });
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    // ribbon
+    ctx.fillStyle = "#0b4745"; ctx.beginPath(); ctx.moveTo(250, 215); ctx.lineTo(330, 215); ctx.lineTo(330, 305); ctx.lineTo(250, 305); ctx.lineTo(285, 260); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(W - 250, 215); ctx.lineTo(W - 330, 215); ctx.lineTo(W - 330, 305); ctx.lineTo(W - 250, 305); ctx.lineTo(W - 285, 260); ctx.closePath(); ctx.fill();
+    var rg = ctx.createLinearGradient(0, 170, 0, 280); rg.addColorStop(0, "#14a38b"); rg.addColorStop(1, "#0e5a57"); ctx.fillStyle = rg; rrect(ctx, 300, 170, W - 600, 110, 18); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "800 70px " + ML; ctx.fillText("🎉 അഭിനന്ദനങ്ങൾ! 🎉", W / 2, 250);
+    ctx.fillStyle = "#0e5a57"; ctx.font = "800 118px " + ML; ctx.fillText("സർട്ടിഫിക്കറ്റ്", W / 2, 420);
+    ctx.fillStyle = "#f4a300"; ctx.font = "700 30px sans-serif"; ctx.fillText("C E R T I F I C A T E   O F   A C H I E V E M E N T", W / 2, 490);
+    ctx.fillStyle = "#4a5a5a"; ctx.font = "600 40px " + ML; ctx.fillText("ഈ സർട്ടിഫിക്കറ്റ് നൽകുന്നത്", W / 2, 550);
+    var nm = (name || "").trim() || "പ്രിയ വിദ്യാർത്ഥി";
+    ctx.fillStyle = "#ef5b4c"; ctx.font = "800 104px " + ML; var fs = 104; while (ctx.measureText(nm).width > 1200 && fs > 40) { fs -= 4; ctx.font = "800 " + fs + "px " + ML; }
+    ctx.fillText(nm, W / 2, 650);
+    ctx.strokeStyle = "#f4a300"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(380, 680); ctx.lineTo(W - 380, 680); ctx.stroke(); star5(ctx, W / 2, 680, 16, "#f4a300");
+    ctx.fillStyle = "#1c2b2a"; ctx.font = "600 42px " + ML;
+    wrapText(ctx, "അറബി മലയാള അക്ഷരങ്ങൾ എല്ലാം പഠിച്ച്, സ്വരങ്ങളും വാക്കുകളും എഴുതാൻ പഠിച്ചതിന്. ഈ വിജയത്തിൽ നിങ്ങൾക്ക് ഹൃദയം നിറഞ്ഞ അഭിനന്ദനങ്ങൾ!", 1180).forEach(function (l, k) { ctx.fillText(l, W / 2, 745 + k * 54); });
+    // letter chips
+    var n = AM.length, cw = 1260 / n, cx0 = (W - 1260) / 2 + cw / 2;
+    AM.forEach(function (l, k) { var x = cx0 + k * cw, y = 935; ctx.fillStyle = COL[k % 6]; ctx.beginPath(); ctx.arc(x, y, cw * 0.46, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; drawArLetter(ctx, l.c, x, y + 11, l.c.length > 1 ? 24 : 34); });
+    // footer
+    var d = new Date(), ds = ("0" + d.getDate()).slice(-2) + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + d.getFullYear();
+    ctx.textAlign = "left"; ctx.fillStyle = "#4a5a5a"; ctx.font = "600 34px " + ML; ctx.fillText("തീയതി: " + ds, 160, 1030);
+    ctx.strokeStyle = "#4a5a5a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - 560, 1020); ctx.lineTo(W - 190, 1020); ctx.stroke();
+    ctx.textAlign = "center"; ctx.font = "600 28px " + ML; ctx.fillText("അധ്യാപകന്റെ ഒപ്പ്", W - 375, 1058);
+    ctx.fillStyle = "#0e5a57"; ctx.font = "800 36px " + ML; ctx.fillText("CV Arabic", W / 2, 1040);
+    return cv;
+  }
+  var certCanvas = null;
+  function certScreen() {
+    clearGame(); flow = null;
+    root.innerHTML = '<header class="bar"><button type="button" class="icon" data-act="home">‹</button><div class="ttl"><b>സർട്ടിഫിക്കറ്റ്</b></div><span></span></header><main class="wrap certwrap"><div class="card"><label for="cname"><b>സർട്ടിഫിക്കറ്റിൽ വരേണ്ട പേര്</b></label><input id="cname" type="text" maxlength="30" placeholder="പേര് എഴുതുക" autocomplete="off" value="' + esc(S.name || "") + '"><div id="cprev"></div><div class="row2"><button type="button" class="btn gold" data-act="cert-dl">⬇ ഡൗൺലോഡ്</button><button type="button" class="btn ghost" data-act="cert-share">↗ പങ്കിടുക</button></div></div></main>';
+    var inp = $("#cname"), tm = null;
+    var redraw = function () {
+      var load = function (f) { try { return document.fonts && document.fonts.load ? Promise.race([document.fonts.load(f), new Promise(function (r) { setTimeout(r, 2500); })]) : Promise.resolve(); } catch (e) { return Promise.resolve(); } };
+      Promise.all([load('800 40px "Baloo Chettan 2"'), load('600 40px "Noto Sans Malayalam"'), load("40px Amiri")]).then(function () {
+        certCanvas = drawCert(S.name); var p = $("#cprev"); if (p) { p.innerHTML = ""; p.appendChild(certCanvas); }
+      });
+    };
+    inp.addEventListener("input", function () { S.name = inp.value; save(); clearTimeout(tm); tm = setTimeout(redraw, 300); });
+    redraw();
+  }
+  function certBlob(cb) { if (!certCanvas) certCanvas = drawCert(S.name); certCanvas.toBlob(cb, "image/png"); }
+
   /* ---------- ഇവന്റുകൾ ---------- */
   var A = {
     home: home, settings: settings, close: closeSheet,
     open: function (el) { closeSheet(); openLetter(Number(el.dataset.i), el.dataset.t || "ar"); },
     "open-w": function () { closeSheet(); openWords(); },
+    cert: function () { certScreen(); },
+    "cert-dl": function () { certBlob(function (b) { if (!b) return toast("സർട്ടിഫിക്കറ്റ് ഉണ്ടാക്കാൻ പറ്റിയില്ല"); var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "CV-Arabic-Certificate.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); toast("ഡൗൺലോഡ് ചെയ്തു ✓"); }); },
+    "cert-share": function () { certBlob(function (b) { try { var f = new File([b], "CV-Arabic-Certificate.png", { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "CV Arabic സർട്ടിഫിക്കറ്റ്" }).catch(function () {}); else toast("ഡൗൺലോഡ് ബട്ടൺ ഉപയോഗിക്കൂ"); } catch (e) { toast("ഡൗൺലോഡ് ബട്ടൺ ഉപയോഗിക്കൂ"); } }); },
     reset: function () { openSheet('<h3>എല്ലാം മായ്ക്കണോ?</h3><p>ഇതുവരെയുള്ള പുരോഗതി മുഴുവൻ നഷ്ടമാകും.</p><button type="button" class="btn danger" data-act="reset-yes">അതെ, മായ്ക്കുക</button><button type="button" class="btn ghost" data-act="close">വേണ്ട</button>'); },
     "reset-yes": function () { S = { v: 1, prog: {}, progAm: {}, progW: {}, sound: S.sound, stars: 0 }; save(); closeSheet(); home(); },
     skip: skipLetter,
@@ -741,7 +845,16 @@
     var f = A[b.dataset.act]; if (f) f(b);
   });
   function boot() {
-    root = $("#app"); load(); home();
+    root = $("#app"); load();
+    try {
+      new MutationObserver(function (ms) {
+        var need = false;
+        for (var k = 0; k < ms.length && !need; k++) for (var q = 0; q < ms[k].addedNodes.length; q++) { var nd = ms[k].addedNodes[q]; var tx = nd.nodeType === 3 ? nd.nodeValue : nd.nodeType === 1 ? nd.textContent : ""; if (tx && tx.indexOf("\u065C") >= 0) { need = true; break; } }
+        if (need) dotFix(document.body);
+      }).observe(document.body, { childList: true, subtree: true });
+    } catch (e) { /* ignore */ }
+    try { if (document.fonts) { document.fonts.ready.then(placeAllDots); document.fonts.addEventListener("loadingdone", placeAllDots); } window.addEventListener("resize", placeAllDots); } catch (e) { /* ignore */ }
+    home(); window.__cvaOk = true;
     if (/[?&]test\b/.test(location.search)) window.__CVA = { S: function () { return S; }, game: function () { return game; }, flow: function () { return flow; }, LET: LET, forms: formsOf };
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(function () { /* ignore */ });
   }

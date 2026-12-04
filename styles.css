@@ -23,7 +23,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hero h1{font-size:1.75rem;line-height:1.25;margin:14px auto 14px;font-weight:800}
 .icon{width:42px;height:42px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.3rem;display:grid;place-items:center}
 .roadbar{position:relative;height:46px;border-radius:14px;background:var(--road);overflow:hidden;margin:6px auto 14px}
-.roadbar .lane{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,#f4e9c8 0 22px,transparent 22px 44px);animation:dash 1.2s linear infinite}
+.roadbar .lane{position:absolute;left:0;right:-44px;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,#f4e9c8 0 22px,transparent 22px 44px);--p:44px;animation:slide 1.2s linear infinite}
 .mini-car{position:absolute;top:7px;right:-80px;width:64px;height:32px;border-radius:12px 16px 8px 8px;background:var(--gold);display:grid;place-items:center;animation:drive 7s linear infinite;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 .mini-car span{background:#fff;color:var(--teal2);border-radius:8px;padding:0 8px;font-size:1.15rem;line-height:1.25;font-weight:700}
 @keyframes drive{from{transform:translateX(0)}to{transform:translateX(-480px)}}
@@ -82,15 +82,16 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 .tgt{display:flex;align-items:center;gap:12px;justify-content:space-between}
 .tgt span{font-weight:700;color:var(--teal2)}
 .tgt .big{font-size:3.2rem;line-height:1.2;color:var(--teal);background:#fff6dc;border-radius:16px;padding:0 16px}
-.road{position:relative;height:290px;margin-top:12px;border-radius:22px;background:var(--road);overflow:hidden;box-shadow:inset 0 0 0 4px #1b272e,var(--sh)}
-.road .lines{position:absolute;inset:0;background:
+.road{--p:52px;contain:paint;position:relative;height:290px;margin-top:12px;border-radius:22px;background:var(--road);overflow:hidden;box-shadow:inset 0 0 0 4px #1b272e,var(--sh)}
+.road .lines{position:absolute;top:0;bottom:0;left:0;right:calc(-1 * var(--p,52px));background:
   repeating-linear-gradient(90deg,rgba(244,233,200,.9) 0 26px,transparent 26px 52px) 0 33.3%/100% 4px no-repeat,
-  repeating-linear-gradient(90deg,rgba(244,233,200,.9) 0 26px,transparent 26px 52px) 0 66.6%/100% 4px no-repeat;animation:dash2 .9s linear infinite}
-@keyframes dash2{to{background-position:52px 33.3%,52px 66.6%}}
+  repeating-linear-gradient(90deg,rgba(244,233,200,.9) 0 26px,transparent 26px 52px) 0 66.6%/100% 4px no-repeat;animation:slide .9s linear infinite;will-change:transform}
+@keyframes slide{to{transform:translateX(calc(-1 * var(--p,52px)))}}
 .lane-wrap{position:absolute;inset:0}
-.car{position:absolute;left:100%;width:128px;height:66px;padding:0;border:0;background:none;animation-name:cross;animation-timing-function:linear;animation-fill-mode:forwards;touch-action:manipulation}
-.car svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 0 rgba(0,0,0,.28))}
-.car .plate{position:absolute;left:38%;top:15%;transform:translateX(-30%);min-width:40px;height:34px;padding:0 6px;border-radius:10px;background:#fff;color:var(--teal2);font-size:1.7rem;line-height:1.5;display:grid;place-items:center;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.car{will-change:transform;position:absolute;left:100%;width:140px;height:72px;padding:0;border:0;background:none;animation-name:cross;animation-timing-function:linear;animation-fill-mode:forwards;touch-action:manipulation}
+.car svg{width:100%;height:100%;display:block}
+.car::after{content:"";position:absolute;left:10%;right:10%;bottom:-3px;height:6px;border-radius:50%;background:rgba(0,0,0,.28);z-index:-1}
+.car .plate{position:absolute;left:40%;top:4%;transform:translateX(-35%);min-width:50px;padding:3px 9px 11px;border-radius:12px;background:#fff;color:var(--teal2);font-size:1.55rem;line-height:1.55;text-align:center;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.2);white-space:nowrap}
 @keyframes cross{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 160px))}}
 .road.paused .car{animation-play-state:paused}
 .car.ok{animation:pop .4s forwards}.car.bad{animation:shake .4s forwards}
@@ -163,16 +164,16 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 .thm span{font-size:1.4rem;line-height:1.2}.thm small{font-size:.72rem;color:var(--mut)}
 .thm.on{border-color:var(--teal);background:#e3f4f0;box-shadow:0 0 0 3px rgba(20,163,139,.2)}
 .road.t-boat{background:linear-gradient(180deg,#46a8d8,#1d6fa3)}
-.road.t-boat .lines{background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 14px,transparent 14px 60px) 0 33.3%/100% 3px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 14px,transparent 14px 60px) 0 66.6%/100% 3px no-repeat}
+.road.t-boat{--p:60px}.road.t-boat .lines{background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 14px,transparent 14px 60px) 0 33.3%/100% 3px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 14px,transparent 14px 60px) 0 66.6%/100% 3px no-repeat}
 .road.t-bird{background:linear-gradient(180deg,#7cc8f2,#dff3ff)}
-.road.t-bird .lines{background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 40px,transparent 40px 120px) 0 33.3%/100% 10px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 40px,transparent 40px 120px) 0 66.6%/100% 10px no-repeat}
+.road.t-bird{--p:120px}.road.t-bird .lines{background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 40px,transparent 40px 120px) 0 33.3%/100% 10px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 40px,transparent 40px 120px) 0 66.6%/100% 10px no-repeat}
 .road.t-train{background:linear-gradient(180deg,#9ab57a,#7e9a62)}
-.road.t-train .lines{background:repeating-linear-gradient(90deg,#5a4630 0 6px,transparent 6px 28px) 0 33.3%/100% 14px no-repeat,repeating-linear-gradient(90deg,#5a4630 0 6px,transparent 6px 28px) 0 66.6%/100% 14px no-repeat}
+.road.t-train{--p:28px}.road.t-train .lines{background:repeating-linear-gradient(90deg,#5a4630 0 6px,transparent 6px 28px) 0 33.3%/100% 14px no-repeat,repeating-linear-gradient(90deg,#5a4630 0 6px,transparent 6px 28px) 0 66.6%/100% 14px no-repeat}
 .road.t-bird .car svg{animation:flap .5s ease-in-out infinite alternate}
 @keyframes flap{to{transform:translateY(-6px)}}
-.t-train .car .plate{top:24%}
-.t-boat .car .plate{left:56%;top:12%}
-.t-bird .car .plate{left:48%}
+.t-train .car .plate{top:14%}
+.t-boat .car .plate{left:58%;top:0%}
+.t-bird .car .plate{left:50%;top:8%}
 
 .extras{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ex{background:#fff6dc;border-radius:14px;padding:8px;text-align:center}
@@ -183,7 +184,7 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 .meter.jv{display:block;margin-top:10px}
 .jr{position:relative;height:50px;border-radius:16px;overflow:hidden;background:var(--road);box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
 .jr.t-boat{background:linear-gradient(180deg,#46a8d8,#1d6fa3)}.jr.t-bird{background:linear-gradient(180deg,#7cc8f2,#dff3ff)}.jr.t-train{background:linear-gradient(180deg,#9ab57a,#7e9a62)}
-.jr .jl{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 18px,transparent 18px 40px);animation:dash 1s linear infinite}
+.jr .jl{position:absolute;left:0;right:-40px;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 18px,transparent 18px 40px);--p:40px;animation:slide 1s linear infinite}
 .jr .flag{position:absolute;right:10px;top:8px;font-size:1.6rem}
 .jr .veh{position:absolute;top:5px;font-size:1.9rem;line-height:1.2;transition:left .7s cubic-bezier(.3,1.3,.5,1);transform:scaleX(-1)}
 .jr .veh.hop{animation:hopv .6s}.jr .veh.bump{animation:bumpv .45s}
@@ -241,3 +242,15 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 .hstage{width:100%;max-width:260px}
 .qp .mlbig{display:block;margin:0 auto 8px;width:max-content;max-width:100%;text-align:center}
 .qp:has(.mlbig){text-align:center}
+
+/* ---- വരച്ച പുള്ളി (താഴെ) ---- */
+.dtb{position:absolute;width:.105em;height:.105em;margin-left:-.0525em;border-radius:50%;background:currentColor;pointer-events:none}
+
+/* ---- സർട്ടിഫിക്കറ്റ് ---- */
+.wcard.cert{margin-top:0}
+.wcard.cert.lock{opacity:.8;background:#f1ecdd;border-style:dashed;cursor:default}
+.wcard.cert.ready{background:linear-gradient(135deg,#fff3c4,#ffd166);border-color:#f4a300;animation:certGlow 1.6s ease-in-out infinite alternate}
+@keyframes certGlow{to{box-shadow:0 0 0 6px rgba(244,163,0,.25),0 3px 0 #c98200}}
+.certwrap canvas{width:100%;height:auto;border-radius:14px;box-shadow:var(--sh);display:block;margin:10px 0}
+.certwrap input{width:100%;font:inherit;font-size:1.2rem;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+.certwrap .row2{margin-top:6px}

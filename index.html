@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Baloo+Chettan+2:wght@500;700;800&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body>
   <div id="app"></div>
@@ -24,6 +24,19 @@
   <noscript><p style="padding:24px">ഈ ആപ്പ് പ്രവർത്തിക്കാൻ JavaScript ആവശ്യമാണ്.</p></noscript>
   <script src="data.js"></script>
   <script src="amdata.js"></script>
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=25"></script>
+  <script>
+    /* ആപ്പ് തുറന്നില്ലെങ്കിൽ കാരണം കാണിക്കുക */
+    setTimeout(function () {
+      if (window.__cvaOk) return;
+      var miss = []; if (!window.LETTERS) miss.push("data.js"); if (!window.AM_LETTERS) miss.push("amdata.js");
+      var el = document.getElementById("app");
+      el.innerHTML = '<div style="padding:24px;font-family:sans-serif"><h3>ആപ്പ് തുറക്കാൻ പറ്റിയില്ല</h3><p>' + (miss.length ? "ഈ ഫയൽ GitHub-ൽ ഇല്ല: <b>" + miss.join(", ") + "</b>. ഇത് കൂടി upload ചെയ്യുക." : "പഴയ ഫയലുകൾ ഫോണിൽ സൂക്ഷിച്ചിട്ടുണ്ടാകും. താഴെ അമർത്തുക.") + '</p><button id="cvaFix" style="padding:12px 18px;font-size:1rem">പുതുക്കി തുറക്കുക</button></div>';
+      document.getElementById("cvaFix").onclick = function () {
+        var done = function () { location.reload(); };
+        try { navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).then(function () { return caches.keys(); }).then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(done, done); } catch (e) { done(); }
+      };
+    }, 2000);
+  </script>
 </body>
 </html>
