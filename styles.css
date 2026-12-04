@@ -220,3 +220,24 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 .hchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .hchip{border:2px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-weight:700;color:var(--ink)}
 .hchip.on{border-color:var(--teal);background:#e3f4f0}
+
+/* ---- അറബി മലയാളം ---- */
+.amx{position:relative}
+.mk{position:absolute;left:50%;top:.04em;width:.42em;height:.36em;margin-left:-.21em;background:no-repeat center/contain;pointer-events:none}
+.mk.e{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M3 6L10 15L21 3' fill='none' stroke='%23e5322d' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.mk.o{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M4 17C11 16 17 11 20 3' fill='none' stroke='%23e5322d' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.mk.inl{position:static;display:inline-block;width:1.2em;height:1em;margin:0}
+.mlbig{font-family:"Baloo Chettan 2","Noto Sans Malayalam",sans-serif;font-size:2.6rem;font-weight:800;color:var(--teal);background:#fff6dc;border-radius:14px;padding:0 14px;display:inline-block;line-height:1.4}
+.ml{font-family:"Baloo Chettan 2","Noto Sans Malayalam",sans-serif}
+.tile .ar.two{font-size:1.7rem}
+.sub{color:var(--mut);font-size:.86rem;margin:-4px 0 10px}
+.chart{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chart .ex .ar{font-size:2rem}.chart .mlt{font-size:1.05rem;font-weight:700;color:var(--teal2)}
+.wcard{position:relative;display:block;width:100%;text-align:center;border:2px solid var(--line);background:linear-gradient(180deg,#fff,#fff6dc);border-radius:20px;padding:14px;box-shadow:0 3px 0 var(--line);color:var(--ink)}
+.wcard .ml{display:block;font-size:1.6rem;font-weight:800;color:var(--teal)}.wcard small{color:var(--mut)}
+.wcard.done{border-color:var(--gold);box-shadow:0 3px 0 var(--gold2)}
+.wcard .star{position:absolute;top:-9px;left:-6px;font-size:1.4rem;color:#f4a300}
+.hname.ml{font-size:2rem}
+.hstage{width:100%;max-width:260px}
+.qp .mlbig{display:block;margin:0 auto 8px;width:max-content;max-width:100%;text-align:center}
+.qp:has(.mlbig){text-align:center}

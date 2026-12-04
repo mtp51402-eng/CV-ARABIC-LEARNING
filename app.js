@@ -11,25 +11,45 @@
     tk: { ch: "ٍ", ml: "തൻവീൻ കസ്ർ", snd: "ഇൻ" },
     td: { ch: "ٌ", ml: "തൻവീൻ ളമ്മ്", snd: "ഉൻ" }
   };
+  var STAGES_AM = ["പരിചയം", "കണ്ടെത്താം", "രൂപങ്ങൾ", "വാക്കുകൾ", "ചേർത്തെഴുത്ത്", "സ്വരങ്ങൾ", "സ്വരത്തോടെ എഴുതാം", "എഴുതാം"];
+  var STAGES_W = ["വാക്ക് തിരഞ്ഞെടുക്കാം", "വാക്ക് എഴുതാം"];
   var STAGES = ["പരിചയം", "കണ്ടെത്താം", "രൂപങ്ങൾ", "വാക്കുകൾ", "ചേർത്തെഴുത്ത്", "ഹർകത്ത്", "ഹർകത്തോടെ", "എഴുതാം"];
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var rnd = function (n) { return Math.floor(Math.random() * n); };
   var pick = function (a) { return a[rnd(a.length)]; };
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var idxOf = {}; LET.forEach(function (l, i) { idxOf[l.c] = i; });
-  var joinsNext = function (c) { return LET[idxOf[c]].join; };
-  var ALL = LET.map(function (l) { return l.c; });
+  var MAIN = window.LETTERS, AM = window.AM_LETTERS;
+  var TR = "ar", PK = "prog", LK = "last";
+  var idxOf = {}, ALL = [];
+  var JOINALL = {}; MAIN.concat(AM).forEach(function (l) { JOINALL[l.c] = l.join; });
+  var joinsNext = function (c) { return JOINALL[c] !== undefined ? JOINALL[c] : true; };
+  var isDig = function (c) { return Array.from(c).filter(function (ch) { return !/[\u064B-\u065F]/.test(ch); }).length > 1; };
+  function setTrack(t) {
+    TR = t; var am = t !== "ar";
+    LET = am ? AM : MAIN; CONF = am ? window.AM_CONF : window.CONFUSABLE;
+    idxOf = {}; LET.forEach(function (l, i) { idxOf[l.c] = i; }); ALL = LET.map(function (l) { return l.c; });
+    PK = t === "am" ? "progAm" : t === "w" ? "progW" : "prog"; LK = t === "am" ? "lastAm" : "last";
+  }
+  setTrack("ar");
 
   /* ---------- സേവ് ---------- */
   var KEY = "cva_state_v1";
-  var S = { v: 1, prog: {}, sound: true, stars: 0 };
-  function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && o.v === 1) { S = o; if (!S.prog) S.prog = {}; } } catch (e) { /* ignore */ } }
+  var S = { v: 1, prog: {}, progAm: {}, progW: {}, sound: true, stars: 0 };
+  function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && o.v === 1) { S = o; if (!S.prog) S.prog = {}; if (!S.progAm) S.progAm = {}; if (!S.progW) S.progW = {}; } } catch (e) { /* ignore */ } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
-  var P = function (i) { return S.prog[i] || (S.prog[i] = { st: 0, done: false, skipped: false }); };
-  var firstOpen = function () { var st = (typeof S.last === "number" && S.last >= 0 && S.last < LET.length) ? S.last : 0; for (var k = 0; k < LET.length; k++) { var i = (st + k) % LET.length; if (!(S.prog[i] && S.prog[i].done)) return i; } return LET.length; };
-  var doneCount = function () { var n = 0; for (var i = 0; i < LET.length; i++) if (S.prog[i] && S.prog[i].done && !S.prog[i].skipped) n++; return n; };
-  var learned = function (idx) { return ALL.slice(0, idx + 1); };
+  var P = function (i) { return S[PK][i] || (S[PK][i] = { st: 0, done: false, skipped: false }); };
+  var listOf = function (t) { return t === "am" ? AM : MAIN; };
+  var prOf = function (t) { return t === "am" ? S.progAm : S.prog; };
+  var lastOf = function (t) { return t === "am" ? S.lastAm : S.last; };
+  var firstOpen = function (t) { var L = listOf(t), pr = prOf(t), l0 = lastOf(t), st = (typeof l0 === "number" && l0 >= 0 && l0 < L.length) ? l0 : 0; for (var k = 0; k < L.length; k++) { var i = (st + k) % L.length; if (!(pr[i] && pr[i].done)) return i; } return L.length; };
+  var doneCount = function (t) { var pr = prOf(t), n = 0; for (var i = 0; i < listOf(t).length; i++) if (pr[i] && pr[i].done && !pr[i].skipped) n++; return n; };
+  var learned = function (idx) {
+    if (TR !== "am") return ALL.slice(0, idx + 1);
+    var main = MAIN.filter(function (l, i) { return S.prog[i] && S.prog[i].done; }).map(function (l) { return l.c; });
+    if (main.length < 6) main = ["ا", "ب", "ت", "ن", "ي", "م", "ل", "س"];
+    return ALL.slice(0, idx + 1).concat(main).filter(function (x, i, a) { return a.indexOf(x) === i; });
+  };
 
   /* ---------- രൂപങ്ങൾ ---------- */
   var TW = "ـ"; /* ടത്വീൽ — അക്ഷരത്തിന്റെ വാൽ നീട്ടിക്കാണിക്കാൻ */
@@ -89,11 +109,11 @@
   var voices = [];
   function loadVoices() { try { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
   try { if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } } catch (e) { /* ignore */ }
-  function speak(text) {
+  function speak(text, lang) {
     try {
       if (!window.speechSynthesis) return toast("ഈ ഫോണിൽ ശബ്ദം ലഭ്യമല്ല.");
-      var v = voices.filter(function (x) { return /^ar/i.test(x.lang); })[0];
-      if (!v) return toast("ഈ ഫോണിൽ അറബി ശബ്ദം ഇല്ല. ഉസ്താദിൽ നിന്ന് കേട്ട് പഠിക്കുക.");
+      var want = lang || "ar", v = voices.filter(function (x) { return new RegExp("^" + want, "i").test(x.lang); })[0];
+      if (!v) return toast(want === "ml" ? "ഈ ഫോണിൽ മലയാളം ശബ്ദം ഇല്ല." : "ഈ ഫോണിൽ അറബി ശബ്ദം ഇല്ല. ഉസ്താദിൽ നിന്ന് കേട്ട് പഠിക്കുക.");
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text); u.lang = v.lang; u.voice = v; u.rate = 0.7;
       speechSynthesis.speak(u);
@@ -123,31 +143,38 @@
     el.dataset.sc = String(score);
     el.querySelector(".jc").textContent = score + " / " + need;
   }
+  var stg = function () { return flow && flow.track === "am" ? STAGES_AM : flow && flow.track === "w" ? STAGES_W : STAGES; };
   /* ---------- സ്ഥിതി ---------- */
   var root = null, flow = null, game = null, stopGame = null;
   function clearGame() { if (stopGame) { stopGame(); stopGame = null; } game = null; }
 
   /* ---------- ഹോം ---------- */
+  function tilesFor(t) {
+    var L = listOf(t), pr = prOf(t), lastT = S.lastTrack || "ar", last = lastOf(t);
+    return L.map(function (l, i) {
+      var p = pr[i], done = p && p.done && !p.skipped, isLast = lastT === t && last === i;
+      return '<button type="button" class="tile ' + (done ? "done" : "open") + (isLast ? " last" : "") + '" data-act="open" data-t="' + t + '" data-i="' + i + '" aria-label="' + esc(l.name) + (done ? " — പൂർത്തിയായി" : isLast ? " — അവസാനം കളിച്ചത്" : "") + '">' +
+        '<span class="ar' + (isDig(l.c) ? " two" : "") + '">' + l.c + '</span><small>' + esc(l.name) + '</small>' + (done ? '<b class="star y">★</b>' : isLast ? '<b class="star r">★</b>' : "") + "</button>";
+    }).join("");
+  }
   function home() {
     clearGame(); flow = null;
-    var cur = firstOpen(), dn = doneCount();
-    var tiles = LET.map(function (l, i) {
-      var p = S.prog[i], done = p && p.done && !p.skipped, isLast = S.last === i;
-      return '<button type="button" class="tile ' + (done ? "done" : "open") + (isLast ? " last" : "") + '" data-act="open" data-i="' + i + '" aria-label="' + esc(l.name) + (done ? " — പൂർത്തിയായി" : isLast ? " — അവസാനം കളിച്ചത്" : "") + '">' +
-        '<span class="ar">' + l.c + '</span><small>' + esc(l.name) + '</small>' + (done ? '<b class="star y">★</b>' : isLast ? '<b class="star r">★</b>' : "") + "</button>";
-    }).join("");
-    var pct = Math.round(dn / LET.length * 100);
+    var ct = S.lastTrack === "am" ? "am" : "ar", ot = ct === "am" ? "ar" : "am", cur = firstOpen(ct);
+    if (cur >= listOf(ct).length) { ct = ot; cur = firstOpen(ct); }
+    var dnA = doneCount("ar"), dnM = doneCount("am"), tot = MAIN.length + AM.length, pct = Math.round((dnA + dnM) / tot * 100), curL = cur < listOf(ct).length ? listOf(ct)[cur] : null;
     root.innerHTML =
       '<header class="hero"><div class="hero-top"><div class="brand">CV Arabic</div><button type="button" class="icon" data-act="settings" aria-label="ക്രമീകരണങ്ങൾ">⚙</button></div>' +
       '<h1>അറബി അക്ഷരങ്ങൾ<br>ഓരോന്നായി പഠിക്കാം</h1>' +
-      '<div class="roadbar" aria-hidden="true"><div class="lane"></div><div class="mini-car"><span class="ar">' + (cur < LET.length ? LET[cur].c : "✓") + '</span></div></div>' +
-      '<div class="prog"><div class="prog-bar"><i style="width:' + pct + '%"></i></div><span>' + dn + " / " + LET.length + " അക്ഷരങ്ങൾ</span></div>" +
-      (cur < LET.length ? '<button type="button" class="btn gold big" data-act="open" data-i="' + cur + '">' + (dn ? "തുടരാം" : "തുടങ്ങാം") + " — " + esc(LET[cur].name) + " ▸</button>" : '<div class="allDone">എല്ലാ അക്ഷരങ്ങളും പഠിച്ചു! 🎉</div>') +
-      '</header><main class="wrap"><h2>അക്ഷരമാല</h2><div class="grid" dir="rtl">' + tiles + "</div>" +
-      '<p class="note">ഇഷ്ടമുള്ള അക്ഷരം തിരഞ്ഞെടുത്ത് പഠിക്കാം. <b class="star y inl">★</b> മഞ്ഞ നക്ഷത്രം = കളിച്ച് പൂർത്തിയാക്കി (“അറിയാം” ഒഴിവാക്കിയവയ്ക്ക് നക്ഷത്രം ഇല്ല). <b class="star r inl">★</b> ചുവപ്പ് നക്ഷത്രം = അവസാനം കളിച്ചത്. അറിയാവുന്ന അക്ഷരം മുകളിലെ “അറിയാം” ബട്ടൺ അമർത്തി ഒഴിവാക്കാം.</p></main>';
+      '<div class="roadbar" aria-hidden="true"><div class="lane"></div><div class="mini-car"><span class="ar">' + (curL ? curL.c : "✓") + '</span></div></div>' +
+      '<div class="prog"><div class="prog-bar"><i style="width:' + pct + '%"></i></div><span>അറബി ' + dnA + "/" + MAIN.length + " • മലയാളം " + dnM + "/" + AM.length + "</span></div>" +
+      (curL ? '<button type="button" class="btn gold big" data-act="open" data-t="' + ct + '" data-i="' + cur + '">' + ((dnA + dnM) ? "തുടരാം" : "തുടങ്ങാം") + " — " + esc(curL.name) + " ▸</button>" : '<div class="allDone">എല്ലാ അക്ഷരങ്ങളും പഠിച്ചു! 🎉</div>') +
+      '</header><main class="wrap"><h2>അറബി അക്ഷരമാല</h2><div class="grid" dir="rtl">' + tilesFor("ar") + "</div>" +
+      '<h2>അറബി മലയാളം അക്ഷരങ്ങൾ</h2><p class="sub">മലയാള ശബ്ദങ്ങൾ അറബി അക്ഷരങ്ങളിൽ. ഓരോന്നിലും എ, ഒ അടയാളങ്ങളും സ്വരങ്ങളും പഠിക്കാം.</p><div class="grid" dir="rtl">' + tilesFor("am") + "</div>" +
+      '<h2>മലയാള വാക്കുകൾ</h2><button type="button" class="wcard' + (S.wDone ? " done" : "") + '" data-act="open-w"><span class="ml">കല · മഴ · തേൻ</span><small>മലയാള വാക്ക് അറബി മലയാളത്തിൽ എഴുതാം</small>' + (S.wDone ? '<b class="star y">★</b>' : "") + "</button>" +
+      '<p class="note">ഇഷ്ടമുള്ള അക്ഷരം തിരഞ്ഞെടുത്ത് പഠിക്കാം. <b class="star y inl">★</b> മഞ്ഞ നക്ഷത്രം = കളിച്ച് പൂർത്തിയാക്കി (“അറിയാം” ഒഴിവാക്കിയവയ്ക്ക് നക്ഷത്രം ഇല്ല). <b class="star r inl">★</b> ചുവപ്പ് നക്ഷത്രം = അവസാനം കളിച്ചത്.</p></main>';
   }
 
-  function settings() {
+    function settings() {
     openSheet('<h3>ക്രമീകരണങ്ങൾ</h3>' +
       '<label class="row"><span>ശബ്ദം (ശരി/തെറ്റ് ടോൺ)</span><input type="checkbox" id="sndChk" ' + (S.sound ? "checked" : "") + "></label>" +
       '<button type="button" class="btn ghost danger" data-act="reset">പുരോഗതി മുഴുവൻ മായ്ക്കുക</button>' +
@@ -158,34 +185,40 @@
   function closeSheet() { $("#sheet").hidden = true; }
 
   /* ---------- അക്ഷര യാത്ര ---------- */
-  function openLetter(i) { clearGame(); S.last = i; save(); flow = { idx: i, stage: P(i).done ? 0 : P(i).st }; stage(); }
+  function openLetter(i, t) { t = t || "ar"; clearGame(); setTrack(t); S.lastTrack = t; S[LK] = i; save(); flow = { track: t, idx: i, stage: P(i).done ? 0 : P(i).st }; stage(); }
+  function openWords() { clearGame(); setTrack("w"); flow = { track: "w", idx: 0, stage: P(0).done ? 0 : Math.min(P(0).st, 1) }; stage(); }
   function top(extra) {
     var l = LET[flow.idx], st = flow.stage;
-    var dots = STAGES.map(function (n, k) { return '<i class="' + (k < st ? "d" : k === st ? "c" : "") + '"></i>'; }).join("");
+    var dots = stg().map(function (n, k) { return '<i class="' + (k < st ? "d" : k === st ? "c" : "") + '"></i>'; }).join("");
     return '<header class="bar"><button type="button" class="icon" data-act="home" aria-label="തിരികെ">‹</button>' +
-      '<div class="ttl"><b>' + (flow.idx + 1) + ". " + esc(l.name) + '</b><span>' + STAGES[st] + "</span></div>" +
-      '<button type="button" class="skip" data-act="skip">അറിയാം ⏭</button></header><div class="steps" aria-hidden="true">' + dots + "</div>" + (extra || "");
+      '<div class="ttl"><b>' + (flow.track === "w" ? "മലയാള വാക്കുകൾ" : (flow.idx + 1) + ". " + esc(l.name)) + '</b><span>' + stg()[st] + "</span></div>" +
+      '' + (flow.track === "w" ? "<span></span>" : '<button type="button" class="skip" data-act="skip">അറിയാം ⏭</button>') + "</header><div class=\"steps\" aria-hidden=\"true\">" + dots + "</div>" + (extra || "");
   }
   function stage() {
     clearGame();
     var st = flow.stage;
-    if (st >= STAGES.length) return finishLetter();
-    [learnCard, carsGame, formsQuiz, wordsQuiz, joinQuiz, harkQuiz, composeQuiz, traceStage][st]();
+    if (st >= stg().length) return finishLetter();
+    (flow.track === "w" ? [wSelect, wCompose] : flow.track === "am" ? [learnCard, carsGame, formsQuiz, wordsQuiz, joinQuiz, amHark, amCompose, traceStage] : [learnCard, carsGame, formsQuiz, wordsQuiz, joinQuiz, harkQuiz, composeQuiz, traceStage])[st]();
   }
   function passStage() {
     var p = P(flow.idx); flow.stage++; if (flow.stage > p.st) p.st = flow.stage; save();
     sWin(); burst();
-    if (flow.stage >= STAGES.length) { setTimeout(finishLetter, 600); return; }
-    root.innerHTML = top() + '<main class="wrap center"><div class="card cele"><div class="big-emoji">🌟</div><h2>ഈ ഘട്ടം പൂർത്തിയായി!</h2><p>അടുത്തത്: <b>' + STAGES[flow.stage] + '</b></p><button type="button" class="btn gold big" data-act="next-stage">തുടരാം ▸</button></div></main>';
+    if (flow.stage >= stg().length) { setTimeout(finishLetter, 600); return; }
+    root.innerHTML = top() + '<main class="wrap center"><div class="card cele"><div class="big-emoji">🌟</div><h2>ഈ ഘട്ടം പൂർത്തിയായി!</h2><p>അടുത്തത്: <b>' + stg()[flow.stage] + '</b></p><button type="button" class="btn gold big" data-act="next-stage">തുടരാം ▸</button></div></main>';
   }
   function finishLetter() {
     clearGame();
-    var p = P(flow.idx); p.done = true; p.skipped = false; p.st = STAGES.length; save();
-    var next = flow.idx + 1, l = LET[flow.idx];
+    var p = P(flow.idx); p.done = true; p.skipped = false; p.st = stg().length; save();
     sWin(); burst();
+    if (flow.track === "w") {
+      S.wDone = true; save();
+      root.innerHTML = '<header class="bar"><button type="button" class="icon" data-act="home">‹</button><div class="ttl"><b>അഭിനന്ദനങ്ങൾ</b></div><span></span></header><main class="wrap center"><div class="card cele"><div class="big-emoji">🏆</div><h2>മലയാള വാക്കുകൾ പൂർത്തിയായി!</h2><button type="button" class="btn gold big" data-act="open-w">വീണ്ടും കളിക്കാം</button><button type="button" class="btn ghost" data-act="home">അക്ഷരമാലയിലേക്ക്</button></div></main>';
+      return;
+    }
+    var next = flow.idx + 1, l = LET[flow.idx], tk = flow.track;
     root.innerHTML = '<header class="bar"><button type="button" class="icon" data-act="home">‹</button><div class="ttl"><b>അഭിനന്ദനങ്ങൾ</b></div><span></span></header>' +
       '<main class="wrap center"><div class="card cele"><div class="ar huge">' + l.c + '</div><h2>' + esc(l.name) + ' പൂർത്തിയായി! 🎉</h2>' +
-      (next < LET.length ? '<p>അടുത്ത അക്ഷരം: <b>' + esc(LET[next].name) + '</b> <span class="ar inl">' + LET[next].c + '</span></p><button type="button" class="btn gold big" data-act="open" data-i="' + next + '">അടുത്ത അക്ഷരം ▸</button>' : "<p>എല്ലാ അക്ഷരങ്ങളും പഠിച്ചു. മാഷാ അല്ലാഹ്!</p>") +
+      (next < LET.length ? '<p>അടുത്ത അക്ഷരം: <b>' + esc(LET[next].name) + '</b> <span class="ar inl">' + LET[next].c + '</span></p><button type="button" class="btn gold big" data-act="open" data-t="' + tk + '" data-i="' + next + '">അടുത്ത അക്ഷരം ▸</button>' : "<p>ഈ വിഭാഗത്തിലെ എല്ലാ അക്ഷരങ്ങളും പഠിച്ചു. മാഷാ അല്ലാഹ്!</p>") +
       '<button type="button" class="btn ghost" data-act="home">അക്ഷരമാലയിലേക്ക്</button></div></main>';
   }
   function skipLetter() {
@@ -202,13 +235,13 @@
   function learnCard() {
     var l = LET[flow.idx];
     var forms = formsOf(l.c).map(function (f) { return '<div class="form"><span class="ar">' + f[1] + "</span><small>" + f[0] + "</small></div>"; }).join("");
-    root.innerHTML = top() + '<main class="wrap"><div class="card learn"><div class="ar huge" id="bigL">' + l.c + '</div>' +
-      '<div class="nm">' + esc(l.name) + '</div><div class="snd">ശബ്ദം: <b>“' + esc(l.snd) + '”</b></div>' +
+    root.innerHTML = top() + '<main class="wrap"><div class="card learn"><div class="ar huge" id="bigL"' + (isDig(l.c) ? ' style="font-size:5rem"' : "") + '>' + l.c + '</div>' +
+      '<div class="nm">' + esc(l.name) + '</div><div class="snd">ശബ്ദം: <b>“' + esc(l.snd || l.name) + '”</b></div>' +
       '<div class="say"><button type="button" class="btn ghost sm" data-act="say-name">🔊 പേര് കേൾക്കുക</button><button type="button" class="btn ghost sm" data-act="say-snd">🔊 ശബ്ദം കേൾക്കുക</button></div>' +
       '<p class="tip">' + esc(l.tip) + '</p></div>' +
       '<div class="card"><h3>എഴുതുമ്പോൾ ഈ അക്ഷരത്തിന്റെ രൂപങ്ങൾ</h3><div class="forms" dir="rtl">' + forms + "</div>" +
       (l.join ? "" : '<p class="tip">ഈ അക്ഷരം അടുത്ത അക്ഷരത്തോട് ചേർത്ത് എഴുതില്ല. അതുകൊണ്ട് “തുടക്കത്തിൽ”, “നടുവിൽ” രൂപങ്ങൾ ഇല്ല.</p>') + "</div>" +
-      extraCard(l.c) +
+      (flow.track === "am" ? amChartCard(l) : "") + extraCard(l.c) +
       '<button type="button" class="btn gold big" data-act="learn-ok">പഠിച്ചു, തുടരാം ▸</button></main>';
   }
 
@@ -346,7 +379,7 @@
 
   /* ---------- 4. വാക്കുകൾ ---------- */
   function wordsQuiz() {
-    var idx = flow.idx, T = LET[idx].c, onlyLearned = idx >= 2, pool = onlyLearned ? learned(idx) : ALL;
+    var idx = flow.idx, T = LET[idx].c, onlyLearned = idx >= 2 || TR === "am", pool = onlyLearned ? learned(idx) : ALL;
     startQuiz({ need: 6, round: function () {
       var nG = 2 + rnd(2), good = uniqueWords(nG, function () { return rndWord(pool, wlen(pool), T, null); });
       var gs = good.map(function (w) { return w.join(""); });
@@ -512,22 +545,185 @@
     render();
   }
 
+  /* ================= അറബി മലയാളം ================= */
+  var VOW = {
+    "-": { n: "സുകൂൻ (അടയാളം ഒന്നുമില്ല)", sg: "്" }, a: { n: "ഫത്ഹ്", sg: "" }, A: { n: "ഫത്ഹ് + അലിഫ്", sg: "ാ" },
+    i: { n: "കസ്ർ", sg: "ി" }, I: { n: "കസ്ർ + യാഅ്", sg: "ീ" }, u: { n: "ളമ്മ്", sg: "ു" }, U: { n: "ളമ്മ് + വാവ്", sg: "ൂ" },
+    e: { n: "എ-അടയാളം", sg: "െ" }, E: { n: "എ-അടയാളം + യാഅ്", sg: "േ" }, o: { n: "ഒ-അടയാളം", sg: "ൊ" }, O: { n: "ഒ-അടയാളം + വാവ്", sg: "ോ" }
+  };
+  var MKC = { a: "َ", i: "ِ", u: "ُ" };
+  var MKN = { a: "ഫത്ഹ്", i: "കസ്ർ", u: "ളമ്മ്", e: "എ", o: "ഒ" };
+  var COUNTER = { a: "A", A: "a", i: "I", I: "i", u: "U", U: "u", e: "E", E: "e", o: "O", O: "o", "-": "a" };
+  var mlSyl = function (l, v) { return l.ml + VOW[v].sg; };
+  function amCells(c, v) {
+    var m = (v === "a" || v === "A") ? ["a"] : (v === "i" || v === "I") ? ["i"] : (v === "u" || v === "U") ? ["u"] : (v === "e" || v === "E") ? ["e"] : (v === "o" || v === "O") ? ["o"] : [];
+    var cells = [{ c: c, m: m }];
+    if (v === "A") cells.push({ c: "ا", m: [] });
+    if (v === "I" || v === "E") cells.push({ c: "ي", m: [] });
+    if (v === "U" || v === "O") cells.push({ c: "و", m: [] });
+    return cells;
+  }
+  function cellsHtml(cells) {
+    return cells.map(function (x) {
+      var t = x.c, ov = "";
+      x.m.forEach(function (k) { if (k === "e" || k === "o") ov += '<i class="mk ' + k + '"></i>'; else t += MKC[k]; });
+      return ov ? '<span class="amx">' + t + ov + "</span>" : t;
+    }).join("");
+  }
+  var amSyl = function (c, v) { return cellsHtml(amCells(c, v)); };
+  var cellsKey = function (cells) { return cells.map(function (x) { return x.c + ":" + x.m.slice().sort().join(","); }).join("|"); };
+  var SIGN = { "ാ": "A", "ി": "i", "ീ": "I", "ു": "u", "ൂ": "U", "െ": "e", "േ": "E", "ൊ": "o", "ോ": "O" };
+  function parseWord(ml) {
+    var out = [], ch = Array.from(ml), i = 0;
+    while (i < ch.length) {
+      var c = ch[i], ar = window.AM_MAP[c];
+      if (ar) {
+        var v = "a"; i++;
+        if (ch[i] === "െ" && ch[i + 1] === "ാ") { v = "o"; i += 2; }
+        else if (ch[i] === "േ" && ch[i + 1] === "ാ") { v = "O"; i += 2; }
+        else if (SIGN[ch[i]]) { v = SIGN[ch[i]]; i++; }
+        else if (ch[i] === "്") { v = "-"; i++; }
+        out.push({ c: ar, v: v }); continue;
+      }
+      if (window.AM_CHILLU[c]) { out.push({ c: window.AM_CHILLU[c], v: "-" }); i++; continue; }
+      if (c === "ം") { out.push({ c: "م", v: "-" }); i++; continue; }
+      i++;
+    }
+    return out;
+  }
+  var wordCells = function (sy) { var cells = []; sy.forEach(function (s) { cells = cells.concat(amCells(s.c, s.v)); }); return cells; };
+  var ALLV = ["-", "a", "i", "u", "e", "o", "A", "I", "U", "E", "O"];
+
+  function amChartCard(l) {
+    var order = ["-", "a", "A", "i", "I", "u", "U", "e", "E", "o", "O"];
+    return '<div class="card"><h3>ഈ അക്ഷരം സ്വരങ്ങളോടൊപ്പം</h3><div class="chart" dir="rtl">' + order.map(function (v) {
+      return '<div class="ex"><span class="ar">' + amSyl(l.c, v) + '</span><p class="mlt">' + mlSyl(l, v) + "</p></div>";
+    }).join("") + '</div><p class="tip">ഒന്നും ഇടാത്ത രൂപം (സുകൂൻ) = സ്വരമില്ലാത്ത ശബ്ദം. ചുവന്ന അടയാളങ്ങൾ “എ”, “ഒ” എന്നിവയാണ്.</p></div>';
+  }
+
+  function amIntro(go) {
+    var l = LET[flow.idx], c = l.c, cur = 0, timer = null, auto = true;
+    var DESC = {
+      "-": "അടയാളം ഒന്നുമില്ല = സുകൂൻ. സ്വരമില്ലാത്ത ശബ്ദം.", a: "ഫത്ഹ് (മുകളിൽ ഒരു വര) = “അ”", A: "ഫത്ഹ് + അലിഫ് = “ആ”",
+      i: "കസ്ർ (താഴെ ഒരു വര) = “ഇ”", I: "കസ്ർ + യാഅ് = “ഈ”", u: "ളമ്മ് = “ഉ”", U: "ളമ്മ് + വാവ് = “ഊ”",
+      e: "ചുവന്ന എ-അടയാളം = “എ”", E: "എ-അടയാളം + യാഅ് = “ഏ”", o: "ചുവന്ന ഒ-അടയാളം = “ഒ”", O: "ഒ-അടയാളം + വാവ് = “ഓ”"
+    };
+    var chips = ALLV.map(function (v, i) { return '<button type="button" class="hchip" data-act="hk-pick" data-i="' + i + '">' + mlSyl(l, v) + "</button>"; }).join("");
+    root.innerHTML = top() + '<main class="wrap"><div class="card hintro"><h3>സ്വരങ്ങൾ — അക്ഷരത്തോടൊപ്പം വരുന്ന അടയാളങ്ങൾ</h3><div class="hdemo" id="hdemo"></div><div class="hchips">' + chips + '</div><button type="button" class="btn ghost sm" data-act="hk-say">🔊 കേൾക്കുക</button></div>' +
+      '<button type="button" class="btn gold big" data-act="hk-go">മനസ്സിലായി, കളിക്കാം ▸</button></main>';
+    function show(i) {
+      cur = i; var v = ALLV[i], low = v === "i" || v === "I", fs = isDig(c) ? ' style="font-size:4.4rem"' : "";
+      $("#hdemo").innerHTML = '<div class="hstage"><span class="p0 ar"' + fs + ">" + c + '</span><span class="p1 ar"' + fs + ">" + amSyl(c, v) + "</span>" + (v === "-" ? "" : '<span class="harr ' + (low ? "lo" : "hi") + '">' + (low ? "⬆" : "⬇") + "</span>") + '</div><div class="hname ml">' + mlSyl(l, v) + '</div><div class="hsnd">' + DESC[v] + "</div>";
+      document.querySelectorAll(".hchip").forEach(function (b, j) { b.classList.toggle("on", j === i); });
+    }
+    show(0);
+    timer = setInterval(function () { if (auto) show((cur + 1) % ALLV.length); }, 3600);
+    stopGame = function () { clearInterval(timer); };
+    game = { hkPick: function (i) { auto = false; show(i); }, hkSay: function () { speak(mlSyl(l, ALLV[cur]), "ml"); }, hkGo: function () { clearInterval(timer); go(); } };
+  }
+  function amHark() { amIntro(amHarkRun); }
+  function amHarkRun() {
+    var l = LET[flow.idx], c = l.c, others = ALL.filter(function (x) { return x !== c; });
+    var seq = ["-", "-", "-", "a", "a", "a", "i", "i", "i", "u", "u", "u", "e", "e", "e", "o", "o", "o", "A", "I", "U", "E", "O"];
+    startQuiz({ need: seq.length, floor: function (s) { return s >= 18 ? 18 : Math.floor(s / 3) * 3; }, round: function (score) {
+      var v = seq[Math.min(score, seq.length - 1)], seen = {}, opts = [];
+      var add = function (cc, vv, ok) { var h = amSyl(cc, vv); if (seen[h]) return; seen[h] = 1; opts.push({ h: h, ok: ok }); };
+      add(c, v, true);
+      add(c, COUNTER[v], false);
+      shuffle(ALLV.filter(function (x) { return x !== v && x !== COUNTER[v]; })).slice(0, 2).forEach(function (x) { add(c, x, false); });
+      var g = 0; while (opts.length < 4 && g++ < 20) add(pick(distractLetters(c, 2).concat(pick(others))), v, false);
+      return { multi: false, cols: 2, cls: "wordbig xl", prompt: '<span class="mlbig">' + mlSyl(l, v) + "</span> — അറബി മലയാളത്തിൽ ഏതാണ്?", sub: VOW[v].n, opts: shuffle(opts), explain: "ശരിയായത് പച്ച നിറത്തിൽ. " + VOW[v].n + ": ചുവന്ന അടയാളവും അലിഫ്/യാഅ്/വാവ് ചേർന്നിട്ടുണ്ടോ എന്നും ശ്രദ്ധിക്കുക." };
+    } });
+  }
+
+  /* അക്ഷരം + അടയാളം തൊട്ട് എഴുതുന്ന കീബോർഡ് */
+  function composeEngine(cfg) {
+    var g = game = { score: 0, need: cfg.need, lock: false, round: null }, cells = [];
+    var markLbl = function (k) { return (k === "e" || k === "o") ? '<i class="mk ' + k + ' inl"></i>' : '<span class="ar">ـ' + MKC[k] + "</span>"; };
+    function draw() {
+      var r = g.round; cells = [];
+      var keys = r.letters.map(function (c) { return '<button type="button" class="key ar" data-act="key" data-v="' + c + '">' + c + "</button>"; }).join("");
+      var mkeys = r.marks.map(function (k) { return '<button type="button" class="key mk" data-act="key" data-m="' + k + '">' + markLbl(k) + "<small>" + MKN[k] + "</small></button>"; }).join("");
+      root.innerHTML = top() + '<main class="wrap"><div class="meter jv"></div><div class="card q"><div class="qp">' + r.prompt + '</div><div class="qs">' + (r.sub || "") + '</div><div class="slot ar" id="slot" dir="rtl">&nbsp;</div>' +
+        '<div class="kb letters" dir="rtl">' + keys + '</div><div class="kb marks">' + mkeys + "</div>" +
+        '<div class="row2"><button type="button" class="btn ghost sm" data-act="key-del">⌫ മായ്ക്കുക</button><button type="button" class="btn gold" data-act="key-check">പരിശോധിക്കുക</button></div><div class="fb" id="fb" hidden></div></div></main>';
+      journey($(".meter"), g.score, g.need);
+    }
+    function slot() { var sl = $("#slot"); sl.innerHTML = cells.length ? cellsHtml(cells) : "&nbsp;"; sl.classList.remove("pop"); void sl.offsetWidth; sl.classList.add("pop"); }
+    g.keyAdd = function (v, m) {
+      if (g.lock) return;
+      if (m) { if (!cells.length) return toast("ആദ്യം അക്ഷരം തൊടുക"); var last = cells[cells.length - 1]; if (last.m.indexOf(m) < 0) last.m.push(m); }
+      else cells.push({ c: v, m: [] });
+      slot();
+    };
+    g.keyDel = function () { if (g.lock || !cells.length) return; var last = cells[cells.length - 1]; if (last.m.length) last.m.pop(); else cells.pop(); slot(); };
+    g.keyCheck = function () {
+      if (g.lock || !cells.length) return;
+      g.lock = true;
+      var r = g.round, ok = cellsKey(cells) === cellsKey(r.exp), fb = $("#fb"); fb.hidden = false;
+      if (ok) {
+        g.score++; sOk(); fb.className = "fb ok"; fb.innerHTML = "<b>ശരി! ✓</b>"; journey($(".meter"), g.score, g.need);
+        if (g.score >= g.need) setTimeout(passStage, 700); else setTimeout(function () { g.round = cfg.newRound(); g.lock = false; draw(); }, 800);
+      } else {
+        g.score = Math.max(0, g.score - 1); sBad(); fb.className = "fb bad"; fb.innerHTML = '<b>ഇത് ശരിയല്ല.</b> ശരിയായ എഴുത്ത്: <span class="ar inl">' + cellsHtml(r.exp) + '</span><button type="button" class="btn sm" data-act="quiz-next">അടുത്തത് ▸</button>'; journey($(".meter"), g.score, g.need);
+      }
+    };
+    g.next = function () { g.round = cfg.newRound(); g.lock = false; draw(); };
+    g.round = cfg.newRound(); draw();
+  }
+  function amCompose() {
+    var l = LET[flow.idx], c = l.c;
+    composeEngine({ need: 6, newRound: function () {
+      var v = pick(ALLV), extra = shuffle(ALL.filter(function (x) { return x !== c; })).slice(0, 2);
+      var letters = shuffle([c, "ا", "و", "ي"].concat(extra).filter(function (x, i, a) { return a.indexOf(x) === i; }));
+      return { prompt: '<span class="mlbig">' + mlSyl(l, v) + "</span> അറബി മലയാളത്തിൽ എഴുതുക", sub: "ആദ്യം അക്ഷരം, പിന്നെ അടയാളം; “ആ, ഈ, ഊ, ഏ, ഓ” ആണെങ്കിൽ അലിഫ്/യാഅ്/വാവ് കൂടി ചേർക്കണം.", letters: letters, marks: ["a", "i", "u", "e", "o"], exp: amCells(c, v) };
+    } });
+  }
+
+  /* ---------- മലയാള വാക്കുകൾ ---------- */
+  var lastWord = "";
+  function pickWord() { var w, g = 0; do { w = pick(window.AM_WORDS); } while (w === lastWord && g++ < 10); lastWord = w; return w; }
+  function wSelect() {
+    startQuiz({ need: 6, round: function () {
+      var ml = pickWord(), sy = parseWord(ml), good = cellsKey(wordCells(sy)), seen = {}, opts = [];
+      seen[good] = 1; opts.push({ h: cellsHtml(wordCells(sy)), ok: true });
+      var g = 0;
+      while (opts.length < 4 && g++ < 60) {
+        var m = sy.map(function (s) { return { c: s.c, v: s.v }; }), j = rnd(m.length);
+        if (Math.random() < 0.65) m[j].v = Math.random() < 0.5 ? COUNTER[m[j].v] : pick(ALLV.filter(function (x) { return x !== m[j].v; }));
+        else m[j].c = pick(distractLetters(m[j].c, 3));
+        var k = cellsKey(wordCells(m)); if (seen[k]) continue; seen[k] = 1; opts.push({ h: cellsHtml(wordCells(m)), ok: false });
+      }
+      return { multi: false, cols: 1, cls: "wordbig", prompt: '<span class="mlbig">' + ml + "</span> — അറബി മലയാളത്തിൽ എങ്ങനെ എഴുതും?", sub: "ഓരോ അക്ഷരത്തിലെയും അടയാളം (ചുവപ്പ് ഉൾപ്പെടെ) ശ്രദ്ധിക്കുക.", opts: shuffle(opts), explain: "ശരിയായ എഴുത്ത് പച്ച നിറത്തിൽ കാണിച്ചിരിക്കുന്നു. “എ/ഏ”, “ഒ/ഓ” എന്നിവ തമ്മിലുള്ള വ്യത്യാസം ശ്രദ്ധിക്കുക." };
+    } });
+  }
+  function wCompose() {
+    composeEngine({ need: 5, newRound: function () {
+      var ml = pickWord(), sy = parseWord(ml), cells = wordCells(sy);
+      var need = []; cells.forEach(function (x) { if (need.indexOf(x.c) < 0) need.push(x.c); });
+      var letters = shuffle(need.concat(["ا", "و", "ي"]).concat(shuffle(ALL).slice(0, 3)).filter(function (x, i, a) { return a.indexOf(x) === i; })).slice(0, 14);
+      need.forEach(function (x) { if (letters.indexOf(x) < 0) letters.push(x); });
+      return { prompt: '<span class="mlbig">' + ml + "</span> അറബി മലയാളത്തിൽ എഴുതുക", sub: "അക്ഷരം തൊട്ട ശേഷം അതിന്റെ അടയാളം തൊടുക. ആ/ഈ/ഊ/ഏ/ഓ ആണെങ്കിൽ അലിഫ്/യാഅ്/വാവ് ചേർക്കുക.", letters: letters, marks: ["a", "i", "u", "e", "o"], exp: cells };
+    } });
+  }
+
   /* ---------- ഇവന്റുകൾ ---------- */
   var A = {
     home: home, settings: settings, close: closeSheet,
-    open: function (el) { closeSheet(); openLetter(Number(el.dataset.i)); },
+    open: function (el) { closeSheet(); openLetter(Number(el.dataset.i), el.dataset.t || "ar"); },
+    "open-w": function () { closeSheet(); openWords(); },
     reset: function () { openSheet('<h3>എല്ലാം മായ്ക്കണോ?</h3><p>ഇതുവരെയുള്ള പുരോഗതി മുഴുവൻ നഷ്ടമാകും.</p><button type="button" class="btn danger" data-act="reset-yes">അതെ, മായ്ക്കുക</button><button type="button" class="btn ghost" data-act="close">വേണ്ട</button>'); },
-    "reset-yes": function () { S = { v: 1, prog: {}, sound: S.sound, stars: 0 }; save(); closeSheet(); home(); },
+    "reset-yes": function () { S = { v: 1, prog: {}, progAm: {}, progW: {}, sound: S.sound, stars: 0 }; save(); closeSheet(); home(); },
     skip: skipLetter,
-    "skip-yes": function () { var p = P(flow.idx); p.done = true; p.skipped = true; p.st = STAGES.length; save(); closeSheet(); var n = flow.idx + 1; if (n < LET.length) openLetter(n); else home(); },
+    "skip-yes": function () { var p = P(flow.idx); p.done = true; p.skipped = true; p.st = stg().length; save(); closeSheet(); var n = flow.idx + 1; if (n < LET.length) openLetter(n, flow.track); else home(); },
     "learn-ok": function () { var p = P(flow.idx); flow.stage = 1; if (p.st < 1) p.st = 1; save(); stage(); },
     "next-stage": stage,
     "auto-pass": function () { var p = P(flow.idx); flow.stage++; if (flow.stage > p.st) p.st = flow.stage; save(); stage(); },
-    "say-name": function () { speak(LET[flow.idx].ar); },
-    "say-snd": function () { speak(LET[flow.idx].c + MK.fatha.ch); },
+    "say-name": function () { var l = LET[flow.idx]; if (l.ml) speak(l.ml, "ml"); else speak(l.ar); },
+    "say-snd": function () { var l = LET[flow.idx]; if (l.ml) speak(l.name, "ml"); else speak(l.c + MK.fatha.ch); },
     "quiz-check": function () { game && game.check(); },
     "quiz-next": function () { game && game.next(); },
-    key: function (el) { game && game.keyAdd(el.dataset.v); },
+    key: function (el) { game && game.keyAdd(el.dataset.v, el.dataset.m); },
     "key-del": function () { game && game.keyDel(); },
     "key-check": function () { game && game.keyCheck(); },
     theme: function (el) { game && game.setTheme && game.setTheme(el.dataset.th); },
