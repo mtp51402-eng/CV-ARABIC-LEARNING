@@ -223,9 +223,9 @@ h2{font-size:1.3rem;margin:18px 0 10px;color:var(--teal2)}
 
 /* ---- അറബി മലയാളം ---- */
 .amx{position:relative}
-.mk{position:absolute;left:50%;top:.04em;width:.42em;height:.36em;margin-left:-.21em;background:no-repeat center/contain;pointer-events:none}
-.mk.e{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M3 6L10 15L21 3' fill='none' stroke='%23e5322d' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-.mk.o{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M4 17C11 16 17 11 20 3' fill='none' stroke='%23e5322d' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.mk{position:absolute;left:50%;top:.02em;width:.5em;height:.38em;margin-left:-.25em;background:no-repeat center/contain;pointer-events:none}
+.mk.e{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26'%3E%3Cpath d='M6 7C4 12 4 17 7 20C9 22 12 21 15 19L35 4' fill='none' stroke='%23e5322d' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.mk.o{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath d='M37 3C27 6 17 12 11 19C7 24 9 28 14 28C19 28 22 25 21 21C20 18 17 17 14 18' fill='none' stroke='%23e5322d' stroke-width='3.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .mk.inl{position:static;display:inline-block;width:1.2em;height:1em;margin:0}
 .mlbig{font-family:"Baloo Chettan 2","Noto Sans Malayalam",sans-serif;font-size:2.6rem;font-weight:800;color:var(--teal);background:#fff6dc;border-radius:14px;padding:0 14px;display:inline-block;line-height:1.4}
 .ml{font-family:"Baloo Chettan 2","Noto Sans Malayalam",sans-serif}
